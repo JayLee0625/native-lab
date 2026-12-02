@@ -1,7 +1,7 @@
 // Native Lab 설정. ③ 단계에서 Apps Script 웹앱 주소를 넣으면 기록이 구글 시트로 갑니다.
 // 비워 두면 이 기기 브라우저에만 저장하는 테스트 모드로 동작해요.
 window.NL_CONFIG = {
-  apiUrl: "",               // 예: "https://script.google.com/macros/s/XXXX/exec"
+  apiUrl: "https://script.google.com/macros/s/AKfycbzFEinvkDZlBtKEb2USA2WmbiiPO1ygJCVBlYGQY9GOdHVZC5kLdDoPufCjjiwg-aoK3Q/exec",
   contentUrl: "day01-10.json",
   totalDays: 120,
   daysPerWeek: 5,
