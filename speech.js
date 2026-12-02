@@ -127,8 +127,8 @@
   };
 
   // ---------- 판정 (설계서 4번) ----------
-  // 1위가 목표 소리면 통과, 1위는 목표인데 점수 낮으면 불안정, 1위가 다른 소리면 대치
-  const UNSTABLE_BELOW = 60, BREAK_CONF = 0.75, BREAK_GAP_TICKS = 1200000; // 120ms
+  // 1위가 목표 소리면 통과, 1위는 목표인데 점수 낮으면 불안정, 1위가 다른 소리이고 점수도 80 미만이면 대치
+  const UNSTABLE_BELOW = 60, SURE_PASS = 80, BREAK_CONF = 0.75, BREAK_GAP_TICKS = 1200000; // 120ms
   const Judge = {
     phonemes,
     sounds(result, targets, feedback) {
@@ -138,7 +138,8 @@
         const pa = p.PronunciationAssessment;
         const top = (pa.NBestPhonemes && pa.NBestPhonemes[0]) ? pa.NBestPhonemes[0].Phoneme : p.Phoneme;
         let verdict = "pass", errorKey = null;
-        if (top !== p.Phoneme) {
+        // Azure는 점수가 높아도 1위 후보를 다른 기호로 줄 때가 있어요. 점수가 충분히 높으면 대치로 보지 않아요.
+        if (top !== p.Phoneme && pa.AccuracyScore < SURE_PASS) {
           verdict = "substitution";
           const k = p.Phoneme + ">" + (top || "∅");
           errorKey = feedback[k] ? k : null;
