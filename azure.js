@@ -96,7 +96,8 @@
   // ---------- 원어민 음성 ----------
   const cache = new Map();
   let player = null;
-  async function speak(text, rate) {
+  // 원어민 음성 파일 주소를 만들어 둬요 (같은 문장·속도는 다시 만들지 않아요)
+  async function audioUrl(text, rate) {
     const t = await token();
     if (!t.enabled || (t.usage && !t.usage.ttsOn)) throw new Error(t.reason || "tts-off");
     const pct = Math.round(((rate || 0.9) - 1) * 100);
@@ -114,11 +115,17 @@
       cache.set(key, url);
       Store.addUsage(0, text.length);
     }
+    return url;
+  }
+  // 재생하고, 끝나면 Promise가 풀려요
+  async function speak(text, rate) {
+    const url = await audioUrl(text, rate);
     if (player) player.pause();
     player = new Audio(url);
-    await player.play();
+    await new Promise((res, rej) => { player.onended = res; player.onerror = () => rej(new Error("play")); player.play().catch(rej); });
   }
+  function stop() { if (player) player.pause(); }
 
   window.AzureAssess = assess;
-  window.AzureTts = { speak, token, preload: sdk };
+  window.AzureTts = { speak, audioUrl, stop, token, preload: sdk };
 })();

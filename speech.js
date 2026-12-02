@@ -16,11 +16,12 @@
 
   // ---------- 녹음 ----------
   const Recorder = {
-    stream: null, rec: null, chunks: [], startedAt: 0, available: null,
-    async start() {
+    stream: null, rec: null, chunks: [], startedAt: 0, available: null, vad: null,
+    // opts.auto = { silence: 말 끝난 뒤 기다릴 ms, max: 최대 ms, noSpeech: 말이 없을 때 포기할 ms, onEnd(reason) }
+    async start(opts) {
       if (!navigator.mediaDevices || !window.MediaRecorder) { this.available = false; throw new Error("no-mic"); }
       try {
-        this.stream = this.stream || await navigator.mediaDevices.getUserMedia({ audio: true });
+        this.stream = this.stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       } catch (e) { this.available = false; throw new Error("no-mic"); }
       this.available = true;
       this.chunks = [];
@@ -28,8 +29,42 @@
       this.rec.ondataavailable = e => e.data.size && this.chunks.push(e.data);
       this.rec.start();
       this.startedAt = Date.now();
+      if (opts && opts.auto) this.watch(opts.auto);
+    },
+    // 말소리 감지: 주변 소음보다 확실히 큰 소리가 나오면 '말 시작', 그 뒤로 조용함이 이어지면 '말 끝'
+    watch(a) {
+      this.unwatch();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC(), src = ac.createMediaStreamSource(this.stream), an = ac.createAnalyser();
+      an.fftSize = 1024; src.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      let floor = 0.01, spoke = false, quietSince = 0, loudMs = 0, last = Date.now();
+      const t0 = Date.now();
+      const id = setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length), now = Date.now(), dt = now - last; last = now;
+        if (!spoke) floor = Math.min(Math.max(floor * 0.95 + rms * 0.05, 0.002), 0.05);
+        const loud = rms > Math.max(0.02, floor * 3);
+        if (loud) { loudMs += dt; quietSince = 0; if (loudMs > 120) spoke = true; }
+        else { loudMs = Math.max(0, loudMs - dt); if (spoke && !quietSince) quietSince = now; }
+        const el = now - t0;
+        let why = null;
+        if (spoke && quietSince && now - quietSince >= a.silence) why = "silence";
+        else if (!spoke && el >= (a.noSpeech || 7000)) why = "no-speech";
+        else if (el >= (a.max || 15000)) why = "max";
+        if (why) { this.unwatch(); a.onEnd && a.onEnd(why); }
+      }, 50);
+      this.vad = { id, ac };
+    },
+    unwatch() {
+      if (!this.vad) return;
+      clearInterval(this.vad.id); this.vad.ac.close && this.vad.ac.close().catch(() => {});
+      this.vad = null;
     },
     stop() {
+      this.unwatch();
       return new Promise(resolve => {
         if (!this.rec) return resolve(null);
         this.rec.onstop = () => {
@@ -40,7 +75,12 @@
         this.rec.stop();
       });
     },
-    play(url) { if (url) new Audio(url).play().catch(() => {}); }
+    // 끝날 때까지 기다릴 수 있게 Promise를 돌려줘요
+    play(url) {
+      if (!url) return Promise.resolve();
+      const a = new Audio(url);
+      return new Promise(res => { a.onended = res; a.onerror = res; a.play().catch(res); });
+    }
   };
 
   // ---------- 원어민 음성 (④ 전까지는 브라우저 음성) ----------

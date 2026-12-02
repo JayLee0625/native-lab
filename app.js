@@ -255,8 +255,8 @@
 
   function micBlock(hint) {
     const rec = ui.recording, busy = ui.busy;
-    return `<button class="mic ${rec ? "rec" : ""}" data-act="mic" ${busy ? "disabled" : ""} aria-label="${rec ? "녹음 멈추기" : "녹음 시작"}">${rec ? ICON.stop : ICON.mic}</button>
-      <p class="center mut" style="margin:0;font-size:13px">${busy ? "채점하는 중…" : rec ? "말한 뒤 멈춤을 눌러요" : esc(hint || "눌러서 말해보기")}</p>`;
+    return `<button class="mic ${rec ? "rec" : ""}" data-act="mic" ${busy || ui.shadowing ? "disabled" : ""} aria-label="${rec ? "녹음 멈추기" : "녹음 시작"}">${rec ? ICON.stop : ICON.mic}</button>
+      <p class="center mut" style="margin:0;font-size:13px">${busy ? "채점하는 중…" : rec ? "듣고 있어요. 말이 끝나면 알아서 채점해요" : esc(hint || "눌러서 말해보기")}</p>`;
   }
 
   function vWords(s, sym) {
@@ -279,8 +279,11 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag c">자음 ${esc(day.consonant)}</span><span class="tag v">모음 ${esc(day.vowel)}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div></div>
       <div class="tip"><b>${esc(C.linkingTypes[day.linking].label)}</b> ${esc(C.linkingTypes[day.linking].how)}</div>
       <div class="row"><button class="chip" data-act="say" data-text="${esc(s.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" data-act="say" data-text="${esc(s.text)}" data-rate="0.6">천천히</button></div>
+      <button class="btn ghost" data-act="shadow" ${ui.shadowing || ui.recording || ui.busy ? "disabled" : ""}>${ui.shadow ? "다시 쉐도잉하기" : "쉐도잉: 원어민과 동시에 말하기"}</button>
+      ${ui.shadow || ui.shadowing ? "" : `<span class="note center" style="margin-top:-6px">이어폰을 끼면 더 정확하게 비교돼요</span>`}
+      ${shadowBlock()}
       <div class="grow"></div>
-      ${micBlock("문장 전체를 말해보기")}
+      ${micBlock(ui.shadow ? "이제 혼자 말해서 채점받기" : "문장 전체를 말해보기")}
       ${mockBanner()}`;
   }
 
@@ -300,13 +303,73 @@
   async function onMic() {
     const s = flowStage(), step = s.steps[flow.step];
     if (!ui.recording) {
-      try { await Recorder.start(); ui.recording = true; render(); }
+      // 말이 끝나고 잠깐 조용하면 자동으로 멈추고 채점해요
+      const AUTO = { words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 60000, noSpeech: 10000 } };
+      const auto = Object.assign({}, AUTO[step] || AUTO.sentence, { onEnd: why => autoStop(why) });
+      try { await Recorder.start({ auto }); ui.recording = true; render(); }
       catch (e) { toast("마이크를 쓸 수 없어 녹음 없이 테스트 채점해요"); await finishRecording(null); }
       return;
     }
     ui.recording = false;
     const r = await Recorder.stop();
     await finishRecording(r);
+  }
+  async function autoStop(why) {
+    if (!ui.recording) return;
+    ui.recording = false;
+    const r = await Recorder.stop();
+    if (why === "no-speech") { toast("목소리가 안 들렸어요. 마이크를 누르고 다시 말해볼까요?"); render(); return; }
+    await finishRecording(r);
+  }
+
+  // ---------- 원어민 음성 주소 (Azure가 안 되면 null) ----------
+  async function nativeUrl(text) {
+    if (CFG.scoring !== "azure" || !window.AzureTts) return null;
+    try { return await AzureTts.audioUrl(text, 0.9); } catch (e) { return null; }
+  }
+  function speakAndWait(text) {
+    return new Promise(res => {
+      if (!("speechSynthesis" in window)) return res();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.9;
+      u.onend = res; u.onerror = res; speechSynthesis.speak(u);
+      setTimeout(res, 3000 + text.length * 150); // 음성이 끝났다는 신호가 안 와도 멈추지 않게
+    });
+  }
+  async function buildCompare(nUrl, mineBlob) {
+    const [n, m] = await Promise.all([nUrl ? Compare.analyze(nUrl).catch(() => null) : null, Compare.analyze(mineBlob)]);
+    return { svg: Compare.svg(n, m), summary: Compare.summary(n, m) };
+  }
+  function compareCard(c, title) {
+    return `<div class="card" style="gap:8px;padding:12px 14px">
+      <div class="kv"><b style="font-size:14px">${title}</b><span style="font-size:12px"><b style="color:var(--main)">━ 원어민</b> <b style="color:var(--c)">━ 나</b></span></div>
+      ${c ? c.svg + `<div class="fbline" style="font-size:15px">${esc(c.summary)}</div><span class="note" style="font-size:12px">위의 선은 목소리 높낮이(억양), 아래 막대는 소리 크기예요. 둘 다 같은 길이로 맞춰서 겹쳐 봐요.</span>` : `<p class="note center" style="margin:8px 0">목소리를 비교하는 중…</p>`}
+    </div>`;
+  }
+
+  // ---------- 쉐도잉: 원어민 소리와 동시에 따라 말하고 비교 ----------
+  async function startShadow() {
+    if (ui.recording || ui.shadowing) return;
+    const text = dayData(flow.day).sentence.text;
+    ui.shadowing = "ready"; ui.shadow = null; render();
+    const url = await nativeUrl(text);
+    try { await Recorder.start(); }
+    catch (e) { ui.shadowing = null; toast("마이크를 쓸 수 없어 쉐도잉을 할 수 없어요"); render(); return; }
+    ui.shadowing = "on"; render();
+    if (url) await Recorder.play(url); else await speakAndWait(text);
+    await new Promise(r => setTimeout(r, 700));
+    const mine = await Recorder.stop();
+    ui.shadowing = null; ui.shadow = { url, mine, cmp: null }; render();
+    const sh = ui.shadow;
+    try { sh.cmp = await buildCompare(url, mine.blob); } catch (e) { sh.cmp = { svg: "", summary: "목소리를 분석하지 못했어요. 한 번 더 해볼까요?" }; }
+    if (ui.shadow === sh) render();
+  }
+  function shadowBlock() {
+    if (ui.shadowing === "ready") return `<div class="card center" style="padding:14px"><b>원어민 소리를 준비하고 있어요…</b></div>`;
+    if (ui.shadowing === "on") return `<div class="card center" style="padding:14px;border-color:var(--c)"><b style="color:var(--c)">지금 원어민과 같이 말해요!</b><span class="note">소리가 끝나면 자동으로 멈춰요</span></div>`;
+    if (ui.shadow) return compareCard(ui.shadow.cmp, "쉐도잉 결과") + `
+      <div class="row"><button class="chip" data-act="shPlay" data-who="native">원어민</button><button class="chip" data-act="shPlay" data-who="mine">내 소리</button><button class="chip" data-act="shPlay" data-who="both">이어 듣기</button></div>`;
+    return "";
   }
   async function finishRecording(rec) {
     const s = flowStage(), step = s.steps[flow.step];
@@ -353,6 +416,16 @@
   function spectrumOf(sym) { const s = C.sounds[sym]; return s && s.spectrum ? s.spectrum.peak : ({ p: "flat", t: "high", d: "low", "dʒ": "mid", v: "low" })[sym] || null; }
   function bars(peak, color) { return `<div class="bars">${SPEC[peak].map(h => `<i style="height:${h}%;background:${color}"></i>`).join("")}</div>`; }
 
+  function fbText() { return fb.step === "sentence" ? dayData(flow.day).sentence.text : fb.ref.word; }
+  async function loadFbCompare() {
+    if (!fb || !fb.rec || fb.cmp || fb.cmpLoading) return;
+    const f = fb; f.cmpLoading = true;
+    try { f.cmp = await buildCompare(await nativeUrl(fbText()), f.rec.blob); }
+    catch (e) { f.cmp = { svg: "", summary: "목소리를 분석하지 못했어요." }; }
+    f.cmpLoading = false;
+    if (fb === f && ui.tab === "cmp") render();
+  }
+
   function vFeedback() {
     if (!fb) return vHome();
     const isSent = fb.step === "sentence";
@@ -369,9 +442,11 @@
     else head = `<div style="display:flex;align-items:center;justify-content:space-between"><div><div class="word-big">${esc(fb.ref.word)}</div><div class="ipa">/${esc(fb.ref.ipa)}/</div></div>${stamp}</div>`;
 
     const hasSpec = !!(tSnd && tSnd.spectrum);
-    const tab = ui.tab === "spec" && hasSpec ? "spec" : "sag";
+    const tab = ui.tab === "spec" && hasSpec ? "spec" : ui.tab === "cmp" && fb.rec ? "cmp" : "sag";
     let body;
-    if (tab === "sag") {
+    if (tab === "cmp") {
+      body = compareCard(fb.cmp, "원어민과 내 목소리");
+    } else if (tab === "sag") {
       body = `<div class="pics">
         <div class="pic"><span class="tag v">원어민 ${esc(tgt)}</span>${Sagittal.render(soundParams(tgt), "native", "원어민 " + tgt)}<span><b style="color:var(--main)">${esc(tSnd ? tSnd.sagittal.tongue || "" : "")}</b></span></div>
         <div class="pic"><span class="tag c">나 ${esc(heard)}</span>${Sagittal.render(soundParams(heard), "me", "내 발음 " + heard)}<span><b style="color:var(--c)">${worst ? VERDICT[worst.verdict] : ""}</b>${heard !== tgt && soundParams(heard) && soundParams(heard).tongue ? "<br>" + esc(soundParams(heard).tongue) : ""}</span></div>
@@ -390,12 +465,12 @@
     return `<div class="screen">
       <div class="bar"><button class="icon-btn" data-act="backLearn" aria-label="연습으로 돌아가기">${ICON.close}</button><span class="mut" style="font-size:13px">${isSent ? "문장 피드백" : "소리 피드백"}</span></div>
       ${head}
-      <div class="seg" role="tablist"><button class="${tab === "sag" ? "on" : ""}" data-act="tab" data-tab="sag">단면 그림</button><button disabled title="다음 단계에서 열려요">입 사진</button><button class="${tab === "spec" ? "on" : ""}" data-act="tab" data-tab="spec" ${hasSpec ? "" : "disabled"}>소리 모양</button></div>
+      <div class="seg" role="tablist"><button class="${tab === "sag" ? "on" : ""}" data-act="tab" data-tab="sag">단면 그림</button><button class="${tab === "cmp" ? "on" : ""}" data-act="tab" data-tab="cmp" ${fb.rec ? "" : "disabled"}>목소리 비교</button><button class="${tab === "spec" ? "on" : ""}" data-act="tab" data-tab="spec" ${hasSpec ? "" : "disabled"}>소리 모양</button></div>
       ${body}
       <div class="stickers">${stickers}</div>
       ${lines}
       <div class="grow"></div>
-      <div class="row">${fb.rec ? `<button class="chip" data-act="playMine">내 소리</button>` : ""}<button class="chip" data-act="say" data-text="${esc(isSent ? dayData(flow.day).sentence.text : fb.ref.word)}">원어민</button>${pair ? `<button class="chip en" data-act="sayPair" data-a="${esc(pair.target)}" data-b="${esc(pair.contrast)}">${esc(pair.target)}·${esc(pair.contrast)}</button>` : ""}</div>
+      <div class="row">${fb.rec ? `<button class="chip" data-act="playMine">내 소리</button><button class="chip" data-act="playBoth">이어 듣기</button>` : ""}<button class="chip" data-act="say" data-text="${esc(isSent ? dayData(flow.day).sentence.text : fb.ref.word)}">원어민</button>${pair ? `<button class="chip en" data-act="sayPair" data-a="${esc(pair.target)}" data-b="${esc(pair.contrast)}">${esc(pair.target)}·${esc(pair.contrast)}</button>` : ""}</div>
       <div class="row"><button class="btn ghost" data-act="retry">다시 해볼래요</button><button class="btn" data-act="fbNext">다음</button></div>
     </div>`;
   }
@@ -586,7 +661,13 @@
     skipWord: () => advanceWord(),
     showSample: () => { ui.showSample = true; render(); },
     finishDay: () => nextStep(),
-    tab: el => { ui.tab = el.dataset.tab; render(); },
+    tab: el => { ui.tab = el.dataset.tab; render(); if (ui.tab === "cmp") loadFbCompare(); },
+    playBoth: async () => { if (!fb || !fb.rec) return; const u = await nativeUrl(fbText()); if (u) await Recorder.play(u); else await speakAndWait(fbText()); await new Promise(r => setTimeout(r, 300)); await Recorder.play(fb.rec.url); },
+    shadow: () => startShadow(),
+    shPlay: async el => { const sh = ui.shadow; if (!sh) return; const w = el.dataset.who, text = dayData(flow.day).sentence.text;
+      if (w !== "mine") { if (sh.url) await Recorder.play(sh.url); else await speakAndWait(text); }
+      if (w === "both") await new Promise(r => setTimeout(r, 300));
+      if (w !== "native") await Recorder.play(sh.mine.url); },
     playMine: () => fb && fb.rec && Recorder.play(fb.rec.url),
     retry: () => { ui = { tab: "sag" }; go("learn"); },
     backLearn: () => { ui = {}; go("learn"); },
