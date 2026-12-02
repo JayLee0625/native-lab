@@ -52,14 +52,22 @@
       this.voice = vs.find(v => /Samantha|Jenny|Aria|Google US/i.test(v.name)) || vs[0] || null;
       return this.voice;
     },
+    // Azure 원어민 음성을 먼저 쓰고, 안 되면 브라우저 음성으로 대신해요.
     speak(text, rate) {
+      if (NL_CONFIG.scoring === "azure" && window.AzureTts && !this.azureOff) {
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
+        window.AzureTts.speak(text, rate).catch(e => { console.warn("Azure TTS", e); if (/no-key|disabled|tts-off|free-tier/.test(String(e && e.message))) this.azureOff = true; this.browserSpeak(text, rate); });
+        return true;
+      }
+      return this.browserSpeak(text, rate);
+    },
+    browserSpeak(text, rate) {
       if (!("speechSynthesis" in window)) return false;
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US"; u.rate = rate || 0.9;
       if (this.voice || this.pick()) u.voice = this.voice;
       speechSynthesis.speak(u);
-      Store.addUsage(0, text.length);
       return true;
     }
   };
@@ -103,7 +111,15 @@
 
   const Assessor = {
     async assess(words, targets, feedback, recording) {
-      if (NL_CONFIG.scoring === "azure" && window.AzureAssess) return window.AzureAssess(words, recording);
+      if (NL_CONFIG.scoring === "azure" && window.AzureAssess && recording) {
+        try { return await window.AzureAssess(words, recording); }
+        catch (e) {
+          console.warn("Azure 채점", e);
+          const m = String(e && e.message || e);
+          if (m === "no-speech") { const r = mockAssess(words, targets, feedback); r.noSpeech = true; return r; }
+          const r = mockAssess(words, targets, feedback); r.fallback = m; return r;
+        }
+      }
       await new Promise(r => setTimeout(r, 700));
       Store.addUsage(recording ? recording.seconds : 2, 0);
       return mockAssess(words, targets, feedback);

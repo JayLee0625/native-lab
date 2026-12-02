@@ -5,8 +5,9 @@ window.NL_CONFIG = {
   contentUrl: "day01-10.json",
   totalDays: 120,
   daysPerWeek: 5,
-  // ④ 단계 전까지는 테스트 채점(가짜 결과)을 씁니다.
-  scoring: "mock",          // "mock" | "azure"
+  // ④ Azure 채점. 키가 없거나 무료 한도를 넘으면 자동으로 테스트 채점으로 바뀌어요.
+  scoring: "azure",         // "mock" | "azure"
+  azureVoice: "en-US-AvaMultilingualNeural",
   freeTier: { sttSeconds: 5 * 3600, ttsChars: 500000 },
   stages: [
     { no: 1, name: "자음·모음 기초", weeks: [1, 4] },

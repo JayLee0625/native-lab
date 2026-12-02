@@ -328,6 +328,8 @@
       targets = [day.consonant, day.vowel];
     }
     const result = await Assessor.assess(words, targets, C.feedback, rec);
+    if (result.noSpeech) { ui.busy = false; toast("목소리가 잘 안 들렸어요. 조금 더 크게 다시 말해볼까요?"); render(); return; }
+    if (result.fallback) toast("지금은 Azure 채점이 안 돼서 테스트 채점으로 보여줘요");
     const items = Judge.sounds(result, targets, C.feedback);
     fb = { step, words, targets, ref, result, items, rec };
     if (step === "sentence") {
@@ -549,7 +551,7 @@
   }
 
   // ---------- 라우터 ----------
-  const VIEWS = { login: vLogin, setup: vSetup, home: vHome, learn: vLearn, feedback: vFeedback, done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, records: vRecords, settings: vSettings, admin: vAdmin };
+  const VIEWS = { login: vLogin, setup: vSetup, home: vHome, learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, records: vRecords, settings: vSettings, admin: vAdmin };
   let route = "home";
   function go(r) { if (location.hash !== "#" + r) location.hash = r; else { route = r; render(); } }
   function resolve() {
