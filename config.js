@@ -1,0 +1,18 @@
+// Native Lab 설정. ③ 단계에서 Apps Script 웹앱 주소를 넣으면 기록이 구글 시트로 갑니다.
+// 비워 두면 이 기기 브라우저에만 저장하는 테스트 모드로 동작해요.
+window.NL_CONFIG = {
+  apiUrl: "",               // 예: "https://script.google.com/macros/s/XXXX/exec"
+  contentUrl: "day01-10.json",
+  totalDays: 120,
+  daysPerWeek: 5,
+  // ④ 단계 전까지는 테스트 채점(가짜 결과)을 씁니다.
+  scoring: "mock",          // "mock" | "azure"
+  freeTier: { sttSeconds: 5 * 3600, ttsChars: 500000 },
+  stages: [
+    { no: 1, name: "자음·모음 기초", weeks: [1, 4] },
+    { no: 2, name: "단어·강세", weeks: [5, 8] },
+    { no: 3, name: "연음", weeks: [9, 12] },
+    { no: 4, name: "리듬·억양", weeks: [13, 16] },
+    { no: 5, name: "OPIc 실전", weeks: [17, 24], badge: "목표 AL" }
+  ]
+};
