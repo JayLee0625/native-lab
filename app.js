@@ -262,7 +262,8 @@
   function vWords(s, sym) {
     const snd = C.sounds[sym], w = snd.words[flow.i];
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag ${s.cls}">${s.label} ${esc(sym)} · 따라 말하기</span><span class="mut en" style="font-weight:800">${flow.i + 1} / ${snd.words.length}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag ${s.cls}">${s.label} ${esc(sym)} · 따라 말하기</span><span class="mut en" style="font-weight:800">${flow.redoList ? `재훈련 ${flow.ri + 1} / ${flow.redoList.length}` : `${flow.i + 1} / ${snd.words.length}`}</span></div>
+      ${flow.redoList ? `<div class="tip"><b>재훈련</b> 60점이 안 됐던 단어를 한 번 더 연습해요.</div>` : ""}
       <div class="center" style="padding-top:24px"><div class="pos">${C.meta.positionLabels[w.pos]}</div><div class="word-big" style="margin-top:6px">${esc(w.word)}</div><div class="ipa" style="margin-top:6px">/${esc(w.ipa)}/</div></div>
       <div class="row" style="justify-content:center"><button class="chip" style="flex:none" data-act="say" data-text="${esc(w.word)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" style="flex:none" data-act="say" data-text="${esc(w.word)}" data-rate="0.6">천천히</button></div>
       <div class="grow"></div>
@@ -411,6 +412,7 @@
 
   // ---------- 피드백 ----------
   const SPEC = { high: [8, 8, 10, 10, 12, 16, 24, 40, 66, 92, 100, 84], mid: [10, 12, 16, 24, 40, 62, 80, 70, 50, 34, 24, 18], low: [70, 60, 40, 28, 22, 18, 16, 14, 12, 10, 10, 8], flat: [16, 18, 20, 22, 22, 24, 24, 22, 24, 22, 20, 18] };
+  const RETRAIN_BELOW = 60; // 이 점수 미만이면 재훈련
   const VERDICT = { pass: "좋아요", unstable: "조금 불안정", substitution: "다른 소리로 들림" };
   function soundParams(sym) { return (C.sounds[sym] && C.sounds[sym].sagittal) || C.errorSounds[sym] || null; }
   function spectrumOf(sym) { const s = C.sounds[sym]; return s && s.spectrum ? s.spectrum.peak : ({ p: "flat", t: "high", d: "low", "dʒ": "mid", v: "low" })[sym] || null; }
@@ -435,7 +437,8 @@
     const heard = worst && worst.verdict === "substitution" ? worst.heard : tgt;
     const tSnd = C.sounds[tgt];
     const fbs = fb.errors.slice(0, 2).map(k => C.feedback[k]).filter(Boolean);
-    const stamp = `<div class="stamp ${fb.verdict}"><b>${fb.mainScore}</b><span>${fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
+    const low = fb.mainScore != null && fb.mainScore < RETRAIN_BELOW;
+    const stamp = `<div class="stamp ${low ? "substitution" : fb.verdict}"><b>${fb.mainScore}</b><span>${low ? "재훈련" : fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
     let head;
     if (isSent) head = `<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div class="sent" style="font-size:20px">${sentenceHTML(dayData(flow.day).sentence, fb.links)}</div></div>${stamp}</div>
       <div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>정확도<b>${fb.score.accuracy}</b></div><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div></div>`;
@@ -471,7 +474,10 @@
       ${lines}
       <div class="grow"></div>
       <div class="row">${fb.rec ? `<button class="chip" data-act="playMine">내 소리</button><button class="chip" data-act="playBoth">이어 듣기</button>` : ""}<button class="chip" data-act="say" data-text="${esc(isSent ? dayData(flow.day).sentence.text : fb.ref.word)}">원어민</button>${pair ? `<button class="chip en" data-act="sayPair" data-a="${esc(pair.target)}" data-b="${esc(pair.contrast)}">${esc(pair.target)}·${esc(pair.contrast)}</button>` : ""}</div>
-      <div class="row"><button class="btn ghost" data-act="retry">다시 해볼래요</button><button class="btn" data-act="fbNext">다음</button></div>
+      ${low ? `<div class="card" style="gap:6px;padding:12px 14px;border-color:var(--c);background:var(--c-bg)"><b style="color:var(--c)">${fb.mainScore}점, 60점 미만이에요. 다시 훈련해요!</b><span class="note">원어민 소리를 한 번 더 듣고, 위 그림처럼 입 모양을 잡은 뒤 말해 보세요.${fb.step === "words" && !flow.redoList ? " 넘어가도 이 단어는 끝에 한 번 더 나와요." : ""}</span></div>
+      <button class="btn" data-act="retrain">${ICON.play} 원어민 듣고 다시 훈련하기</button>
+      <button class="btn ghost" data-act="fbNext">${fb.step === "words" && !flow.redoList ? "나중에 다시 하고 넘어가기" : "그래도 넘어가기"}</button>`
+      : `<div class="row"><button class="btn ghost" data-act="retry">다시 해볼래요</button><button class="btn" data-act="fbNext">다음</button></div>`}
     </div>`;
   }
 
@@ -671,7 +677,14 @@
     playMine: () => fb && fb.rec && Recorder.play(fb.rec.url),
     retry: () => { ui = { tab: "sag" }; go("learn"); },
     backLearn: () => { ui = {}; go("learn"); },
-    fbNext: () => { if (fb.step === "words") advanceWord(); else { ui = {}; go("learn"); setTimeout(nextStep, 0); } },
+    fbNext: () => {
+      if (fb.step === "words") {
+        // 60점 미만이면 이 단어를 재훈련 목록에 넣어서 끝에 한 번 더 해요
+        if (fb.mainScore < RETRAIN_BELOW && !flow.redoList) { flow.redo = flow.redo || []; if (!flow.redo.includes(flow.i)) flow.redo.push(flow.i); }
+        advanceWord();
+      } else { ui = {}; go("learn"); setTimeout(nextStep, 0); }
+    },
+    retrain: () => { const t = fbText(); ui = { tab: "sag" }; go("learn"); Tts.speak(t, 0.8); },
     goto: el => go(el.dataset.to),
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },
     practice: el => startPractice(el.dataset.s),
@@ -690,8 +703,18 @@
   function advanceWord() {
     const sym = flow.practice ? flow.sound : flowStage().sym, n = C.sounds[sym].words.length;
     ui = {};
-    if (flow.i < n - 1) { flow.i++; go("learn"); render(); }
-    else { flow.i = 0; if (route !== "learn") location.hash = "learn"; nextStep(); }
+    if (flow.redoList) {
+      // 재훈련 차례
+      if (flow.ri < flow.redoList.length - 1) { flow.ri++; flow.i = flow.redoList[flow.ri]; go("learn"); render(); return; }
+      flow.redoList = null; flow.redo = [];
+    } else if (flow.i < n - 1) { flow.i++; go("learn"); render(); return; }
+    else if (flow.redo && flow.redo.length) {
+      // 목록을 다 돌면 60점 미만이었던 단어만 한 번 더
+      flow.redoList = flow.redo.slice(); flow.redo = []; flow.ri = 0; flow.i = flow.redoList[0];
+      toast(`60점이 안 된 단어 ${flow.redoList.length}개를 다시 훈련해요`);
+      go("learn"); render(); return;
+    }
+    flow.i = 0; if (route !== "learn") location.hash = "learn"; nextStep();
   }
   app.addEventListener("click", e => {
     const el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
