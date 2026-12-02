@@ -3,7 +3,7 @@
   // ---------- IPA를 음소 단위로 나누기 ----------
   const MULTI = ["aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ", "tʃ", "dʒ"];
   function phonemes(ipa) {
-    const s = ipa.replace(/[ˈˌ‿()\s.]/g, "");
+    const s = ipa.replace(/[ˈˌ‿()\s.]/g, "").replace(/ɝ/g, "ɚ"); // 강세 있는 ɝ도 ɚ로 같이 채점
     const out = [];
     for (let i = 0; i < s.length;) {
       const two = s.slice(i, i + 2);

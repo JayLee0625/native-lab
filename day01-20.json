@@ -1,0 +1,6244 @@
+{
+  "meta": {
+    "name": "Native Lab",
+    "version": "0.2.0",
+    "range": "Day 1-20",
+    "accent": "en-US",
+    "ttsVoice": "en-US-JennyNeural",
+    "assessment": {
+      "granularity": "Phoneme",
+      "phonemeAlphabet": "IPA",
+      "nBestPhonemeCount": 5,
+      "linkBreakConfidence": 0.75
+    },
+    "markColors": {
+      "consonant": "#DE5B3D",
+      "vowel": "#127A74",
+      "linking": "#6352C8"
+    },
+    "flowLabels": {
+      "articulation": "조음 카드",
+      "discrimination": "듣고 구별",
+      "repeat": "따라 말하기",
+      "sentence": "오늘의 한 문장",
+      "speaking": "말하기 적용"
+    },
+    "positionLabels": {
+      "start": "앞",
+      "middle": "중간",
+      "end": "끝"
+    },
+    "dayTypeLabels": {
+      "new": "새 소리",
+      "review": "복습",
+      "contrast": "대립",
+      "auto": "약점 자동",
+      "check": "점검"
+    },
+    "stageCheck": {
+      "stage": 1,
+      "total": 17,
+      "passCount": 14,
+      "rule": "목표 소리 17개 중 14개 '안정' 이상"
+    }
+  },
+  "sounds": {
+    "s": {
+      "kind": "consonant",
+      "label": "s",
+      "hangulHint": "ㅆ에 가까운 바람소리",
+      "card": {
+        "how": [
+          "혀끝을 윗잇몸 바로 뒤에 가까이 대되 닿지 않게 해요.",
+          "윗니와 아랫니를 살짝 모으고 가운데 좁은 틈으로 바람을 세게 보내요.",
+          "목은 울리지 않아요."
+        ],
+        "koreanTrap": "한국어 '시'처럼 발음하면 혀가 뒤로 밀려 '쉬'(ʃ)가 돼요. sit이 shit으로 들릴 수 있어요.",
+        "tip": "입꼬리를 옆으로 살짝 당기고 '쓰-' 바람을 길게 낸 뒤 모음을 붙여요."
+      },
+      "sagittal": {
+        "place": "alveolar",
+        "manner": "fricative",
+        "voiced": false,
+        "tongue": "혀끝이 윗잇몸 바로 뒤, 좁은 홈",
+        "lips": "spread"
+      },
+      "spectrum": {
+        "peak": "high",
+        "note": "오른쪽 끝에 날카로운 봉우리"
+      },
+      "words": [
+        {
+          "word": "sit",
+          "ipa": "sɪt",
+          "pos": "start"
+        },
+        {
+          "word": "city",
+          "ipa": "ˈsɪti",
+          "pos": "start"
+        },
+        {
+          "word": "simple",
+          "ipa": "ˈsɪmpəl",
+          "pos": "start"
+        },
+        {
+          "word": "sister",
+          "ipa": "ˈsɪstɚ",
+          "pos": "start"
+        },
+        {
+          "word": "lesson",
+          "ipa": "ˈlɛsən",
+          "pos": "middle"
+        },
+        {
+          "word": "inside",
+          "ipa": "ˌɪnˈsaɪd",
+          "pos": "middle"
+        },
+        {
+          "word": "bus",
+          "ipa": "bʌs",
+          "pos": "end"
+        },
+        {
+          "word": "kiss",
+          "ipa": "kɪs",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "sip",
+          "targetIpa": "sɪp",
+          "contrast": "ship",
+          "contrastIpa": "ʃɪp"
+        },
+        {
+          "target": "sea",
+          "targetIpa": "si",
+          "contrast": "she",
+          "contrastIpa": "ʃi"
+        },
+        {
+          "target": "seat",
+          "targetIpa": "sit",
+          "contrast": "sheet",
+          "contrastIpa": "ʃit"
+        }
+      ]
+    },
+    "ʃ": {
+      "kind": "consonant",
+      "label": "ʃ",
+      "hangulHint": "입술을 내민 '쉬'",
+      "card": {
+        "how": [
+          "혀 앞쪽을 s보다 조금 뒤, 잇몸 뒤 오목한 곳으로 올려요.",
+          "입술을 앞으로 둥글게 내밀어요.",
+          "넓은 틈으로 바람을 부드럽게 내보내요. 목은 울리지 않아요."
+        ],
+        "koreanTrap": "입술을 내밀지 않으면 소리가 얇아져 s처럼 들려요.",
+        "tip": "'조용히 해' 할 때의 '쉬-'처럼 입술을 내밀어요."
+      },
+      "sagittal": {
+        "place": "postalveolar",
+        "manner": "fricative",
+        "voiced": false,
+        "tongue": "혀 앞쪽이 잇몸 뒤로 올라감, 넓은 틈",
+        "lips": "rounded"
+      },
+      "spectrum": {
+        "peak": "mid",
+        "note": "가운데쯤 넓고 둥근 봉우리"
+      },
+      "words": [
+        {
+          "word": "she",
+          "ipa": "ʃi",
+          "pos": "start"
+        },
+        {
+          "word": "shop",
+          "ipa": "ʃɑp",
+          "pos": "start"
+        },
+        {
+          "word": "should",
+          "ipa": "ʃʊd",
+          "pos": "start"
+        },
+        {
+          "word": "sugar",
+          "ipa": "ˈʃʊɡɚ",
+          "pos": "start"
+        },
+        {
+          "word": "fashion",
+          "ipa": "ˈfæʃən",
+          "pos": "middle"
+        },
+        {
+          "word": "ocean",
+          "ipa": "ˈoʊʃən",
+          "pos": "middle"
+        },
+        {
+          "word": "fish",
+          "ipa": "fɪʃ",
+          "pos": "end"
+        },
+        {
+          "word": "push",
+          "ipa": "pʊʃ",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "she",
+          "targetIpa": "ʃi",
+          "contrast": "sea",
+          "contrastIpa": "si"
+        },
+        {
+          "target": "shoe",
+          "targetIpa": "ʃu",
+          "contrast": "sue",
+          "contrastIpa": "su"
+        },
+        {
+          "target": "shell",
+          "targetIpa": "ʃɛl",
+          "contrast": "sell",
+          "contrastIpa": "sɛl"
+        }
+      ]
+    },
+    "f": {
+      "kind": "consonant",
+      "label": "f",
+      "hangulHint": "윗니로 아랫입술을 살짝 누른 바람",
+      "card": {
+        "how": [
+          "윗니 끝을 아랫입술 안쪽에 가볍게 올려요.",
+          "그 틈으로 바람을 계속 내보내요. 입술이 터지면 안 돼요.",
+          "목은 울리지 않아요."
+        ],
+        "koreanTrap": "한국어 'ㅍ'로 바꾸면 두 입술이 붙었다 터져서 p가 돼요. fan이 pan으로 들려요.",
+        "tip": "바람이 '프'가 아니라 'ffff-' 하고 길게 이어지는지 확인해요."
+      },
+      "sagittal": {
+        "place": "labiodental",
+        "manner": "fricative",
+        "voiced": false,
+        "tongue": "혀는 편하게 아래",
+        "lips": "upper_teeth_on_lower_lip"
+      },
+      "spectrum": {
+        "peak": "flat",
+        "note": "봉우리 없이 낮고 평평"
+      },
+      "words": [
+        {
+          "word": "fun",
+          "ipa": "fʌn",
+          "pos": "start"
+        },
+        {
+          "word": "fine",
+          "ipa": "faɪn",
+          "pos": "start"
+        },
+        {
+          "word": "food",
+          "ipa": "fud",
+          "pos": "start"
+        },
+        {
+          "word": "phone",
+          "ipa": "foʊn",
+          "pos": "start"
+        },
+        {
+          "word": "coffee",
+          "ipa": "ˈkɔfi",
+          "pos": "middle"
+        },
+        {
+          "word": "often",
+          "ipa": "ˈɔfən",
+          "pos": "middle"
+        },
+        {
+          "word": "office",
+          "ipa": "ˈɔfɪs",
+          "pos": "middle"
+        },
+        {
+          "word": "life",
+          "ipa": "laɪf",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "fan",
+          "targetIpa": "fæn",
+          "contrast": "pan",
+          "contrastIpa": "pæn"
+        },
+        {
+          "target": "fine",
+          "targetIpa": "faɪn",
+          "contrast": "pine",
+          "contrastIpa": "paɪn"
+        },
+        {
+          "target": "coffee",
+          "targetIpa": "ˈkɔfi",
+          "contrast": "copy",
+          "contrastIpa": "ˈkɑpi"
+        }
+      ]
+    },
+    "l": {
+      "kind": "consonant",
+      "label": "l",
+      "hangulHint": "혀끝을 윗잇몸에 붙인 'ㄹ'",
+      "card": {
+        "how": [
+          "혀끝을 윗잇몸에 확실히 붙여요.",
+          "혀 양옆으로 소리가 흘러나가게 해요.",
+          "단어 끝의 l은 혀 뒤쪽이 올라가 '어'처럼 어둡게 들려요(feel, school)."
+        ],
+        "koreanTrap": "혀끝이 잇몸을 톡 치고 떨어지면 r이나 한국어 탄설음처럼 들려요.",
+        "tip": "단어 앞의 l은 '을-리' 하듯 혀를 먼저 붙여놓고 시작해요."
+      },
+      "sagittal": {
+        "place": "alveolar",
+        "manner": "lateral",
+        "voiced": true,
+        "tongue": "혀끝이 윗잇몸에 붙음, 옆으로 공기",
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "live",
+          "ipa": "lɪv",
+          "pos": "start"
+        },
+        {
+          "word": "little",
+          "ipa": "ˈlɪɾəl",
+          "pos": "start"
+        },
+        {
+          "word": "lip",
+          "ipa": "lɪp",
+          "pos": "start"
+        },
+        {
+          "word": "list",
+          "ipa": "lɪst",
+          "pos": "start"
+        },
+        {
+          "word": "hello",
+          "ipa": "həˈloʊ",
+          "pos": "middle"
+        },
+        {
+          "word": "family",
+          "ipa": "ˈfæməli",
+          "pos": "middle"
+        },
+        {
+          "word": "feel",
+          "ipa": "fil",
+          "pos": "end"
+        },
+        {
+          "word": "school",
+          "ipa": "skul",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "light",
+          "targetIpa": "laɪt",
+          "contrast": "right",
+          "contrastIpa": "raɪt"
+        },
+        {
+          "target": "lead",
+          "targetIpa": "lid",
+          "contrast": "read",
+          "contrastIpa": "rid"
+        },
+        {
+          "target": "collect",
+          "targetIpa": "kəˈlɛkt",
+          "contrast": "correct",
+          "contrastIpa": "kəˈrɛkt"
+        }
+      ]
+    },
+    "w": {
+      "kind": "consonant",
+      "label": "w",
+      "hangulHint": "입술을 둥글게 모았다 푸는 '우'",
+      "card": {
+        "how": [
+          "입술을 작고 둥글게 앞으로 모아요.",
+          "혀 뒤쪽은 위로 올라가요.",
+          "바로 다음 모음으로 입술을 풀면서 넘어가요."
+        ],
+        "koreanTrap": "'우' 앞의 w(would, woman)는 한국어에 없어서 빼먹기 쉬워요. would가 '우드'가 돼요.",
+        "tip": "would는 '우-'가 아니라 입술을 먼저 꽉 모아 'w' 하고 짧은 ʊ로 풀어요."
+      },
+      "sagittal": {
+        "place": "labiovelar",
+        "manner": "approximant",
+        "voiced": true,
+        "tongue": "혀 뒤쪽이 올라감",
+        "lips": "tight_rounded"
+      },
+      "words": [
+        {
+          "word": "would",
+          "ipa": "wʊd",
+          "pos": "start"
+        },
+        {
+          "word": "wood",
+          "ipa": "wʊd",
+          "pos": "start"
+        },
+        {
+          "word": "woman",
+          "ipa": "ˈwʊmən",
+          "pos": "start"
+        },
+        {
+          "word": "wolf",
+          "ipa": "wʊlf",
+          "pos": "start"
+        },
+        {
+          "word": "wool",
+          "ipa": "wʊl",
+          "pos": "start"
+        },
+        {
+          "word": "away",
+          "ipa": "əˈweɪ",
+          "pos": "middle"
+        },
+        {
+          "word": "always",
+          "ipa": "ˈɔlweɪz",
+          "pos": "middle"
+        },
+        {
+          "word": "sweet",
+          "ipa": "swit",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "wine",
+          "targetIpa": "waɪn",
+          "contrast": "vine",
+          "contrastIpa": "vaɪn"
+        },
+        {
+          "target": "west",
+          "targetIpa": "wɛst",
+          "contrast": "vest",
+          "contrastIpa": "vɛst"
+        },
+        {
+          "target": "wet",
+          "targetIpa": "wɛt",
+          "contrast": "vet",
+          "contrastIpa": "vɛt"
+        }
+      ]
+    },
+    "j": {
+      "kind": "consonant",
+      "label": "j",
+      "hangulHint": "영어 y 소리, '이'에서 미끄러지기",
+      "card": {
+        "how": [
+          "혀 가운데를 입천장 쪽으로 높이 올려요.",
+          "그 자리에서 다음 모음으로 미끄러지듯 넘어가요.",
+          "목이 울려요."
+        ],
+        "koreanTrap": "'이' 앞의 y(year, yeast)를 빼먹으면 year가 ear로 들려요.",
+        "tip": "year는 '이어'가 아니라 혀를 더 높여 'y' 하고 시작해요."
+      },
+      "sagittal": {
+        "place": "palatal",
+        "manner": "approximant",
+        "voiced": true,
+        "tongue": "혀 가운데가 입천장 가까이",
+        "lips": "spread"
+      },
+      "words": [
+        {
+          "word": "yes",
+          "ipa": "jɛs",
+          "pos": "start"
+        },
+        {
+          "word": "year",
+          "ipa": "jɪr",
+          "pos": "start"
+        },
+        {
+          "word": "you",
+          "ipa": "ju",
+          "pos": "start"
+        },
+        {
+          "word": "young",
+          "ipa": "jʌŋ",
+          "pos": "start"
+        },
+        {
+          "word": "yesterday",
+          "ipa": "ˈjɛstɚdeɪ",
+          "pos": "start"
+        },
+        {
+          "word": "onion",
+          "ipa": "ˈʌnjən",
+          "pos": "middle"
+        },
+        {
+          "word": "million",
+          "ipa": "ˈmɪljən",
+          "pos": "middle"
+        },
+        {
+          "word": "beyond",
+          "ipa": "bɪˈjɑnd",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "year",
+          "targetIpa": "jɪr",
+          "contrast": "ear",
+          "contrastIpa": "ɪr"
+        },
+        {
+          "target": "yeast",
+          "targetIpa": "jist",
+          "contrast": "east",
+          "contrastIpa": "ist"
+        },
+        {
+          "target": "yale",
+          "targetIpa": "jeɪl",
+          "contrast": "ale",
+          "contrastIpa": "eɪl"
+        }
+      ]
+    },
+    "r": {
+      "kind": "consonant",
+      "label": "r",
+      "hangulHint": "혀가 어디에도 닿지 않는 '(우)ㄹ'",
+      "card": {
+        "how": [
+          "혀끝을 살짝 말아 올리거나 혀 몸통을 뒤로 모아요. 어디에도 닿지 않아요.",
+          "입술을 살짝 둥글게 내밀어요.",
+          "목이 울려요."
+        ],
+        "koreanTrap": "혀끝이 잇몸을 치면 l이나 한국어 'ㄹ'이 돼요. right가 light로 들려요.",
+        "tip": "시작 전에 작게 '(우)' 입모양을 만들고 혀를 띄운 채 소리를 내요."
+      },
+      "sagittal": {
+        "place": "postalveolar",
+        "manner": "approximant",
+        "voiced": true,
+        "tongue": "혀끝이 들려 있지만 닿지 않음, 혀뿌리 뒤로",
+        "lips": "slightly_rounded"
+      },
+      "words": [
+        {
+          "word": "right",
+          "ipa": "raɪt",
+          "pos": "start"
+        },
+        {
+          "word": "red",
+          "ipa": "rɛd",
+          "pos": "start"
+        },
+        {
+          "word": "run",
+          "ipa": "rʌn",
+          "pos": "start"
+        },
+        {
+          "word": "rabbit",
+          "ipa": "ˈræbɪt",
+          "pos": "start"
+        },
+        {
+          "word": "very",
+          "ipa": "ˈvɛri",
+          "pos": "middle"
+        },
+        {
+          "word": "sorry",
+          "ipa": "ˈsɑri",
+          "pos": "middle"
+        },
+        {
+          "word": "around",
+          "ipa": "əˈraʊnd",
+          "pos": "middle"
+        },
+        {
+          "word": "car",
+          "ipa": "kɑr",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "right",
+          "targetIpa": "raɪt",
+          "contrast": "light",
+          "contrastIpa": "laɪt"
+        },
+        {
+          "target": "rock",
+          "targetIpa": "rɑk",
+          "contrast": "lock",
+          "contrastIpa": "lɑk"
+        },
+        {
+          "target": "road",
+          "targetIpa": "roʊd",
+          "contrast": "load",
+          "contrastIpa": "loʊd"
+        }
+      ]
+    },
+    "θ": {
+      "kind": "consonant",
+      "label": "θ",
+      "hangulHint": "혀를 이 사이에 문 바람소리",
+      "card": {
+        "how": [
+          "혀끝을 윗니 아래 끝에 살짝 대거나 이 사이로 조금 내밀어요.",
+          "혀와 윗니 사이로 바람을 부드럽게 내보내요.",
+          "목은 울리지 않아요."
+        ],
+        "koreanTrap": "혀가 이 뒤로 들어가면 s가 돼요. think가 sink로 들려요.",
+        "tip": "거울로 혀끝이 살짝 보이는지 확인해요."
+      },
+      "sagittal": {
+        "place": "dental",
+        "manner": "fricative",
+        "voiced": false,
+        "tongue": "혀끝이 윗니 끝에 닿음",
+        "lips": "neutral"
+      },
+      "spectrum": {
+        "peak": "flat",
+        "note": "약하고 평평, s 같은 날카로운 봉우리 없음"
+      },
+      "words": [
+        {
+          "word": "think",
+          "ipa": "θɪŋk",
+          "pos": "start"
+        },
+        {
+          "word": "thank",
+          "ipa": "θæŋk",
+          "pos": "start"
+        },
+        {
+          "word": "three",
+          "ipa": "θri",
+          "pos": "start"
+        },
+        {
+          "word": "thing",
+          "ipa": "θɪŋ",
+          "pos": "start"
+        },
+        {
+          "word": "nothing",
+          "ipa": "ˈnʌθɪŋ",
+          "pos": "middle"
+        },
+        {
+          "word": "birthday",
+          "ipa": "ˈbɝθdeɪ",
+          "pos": "middle"
+        },
+        {
+          "word": "math",
+          "ipa": "mæθ",
+          "pos": "end"
+        },
+        {
+          "word": "mouth",
+          "ipa": "maʊθ",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "think",
+          "targetIpa": "θɪŋk",
+          "contrast": "sink",
+          "contrastIpa": "sɪŋk"
+        },
+        {
+          "target": "thick",
+          "targetIpa": "θɪk",
+          "contrast": "sick",
+          "contrastIpa": "sɪk"
+        },
+        {
+          "target": "mouth",
+          "targetIpa": "maʊθ",
+          "contrast": "mouse",
+          "contrastIpa": "maʊs"
+        }
+      ]
+    },
+    "ð": {
+      "kind": "consonant",
+      "label": "ð",
+      "hangulHint": "θ와 같은 자리, 목을 울리는 소리",
+      "card": {
+        "how": [
+          "θ와 똑같이 혀끝을 윗니 끝에 대요.",
+          "목을 울리면서 바람을 내보내요. 목에 손을 대면 떨려요.",
+          "혀를 떼며 바로 모음으로 넘어가요."
+        ],
+        "koreanTrap": "혀가 잇몸을 치고 터지면 d가 돼요. they가 day로 들려요.",
+        "tip": "혀를 이에 댄 채 '드' 대신 '으-' 하고 떨림부터 내요."
+      },
+      "sagittal": {
+        "place": "dental",
+        "manner": "fricative",
+        "voiced": true,
+        "tongue": "혀끝이 윗니 끝에 닿음",
+        "lips": "neutral"
+      },
+      "spectrum": {
+        "peak": "low",
+        "note": "아래쪽 떨림 막대 + 약한 바람"
+      },
+      "words": [
+        {
+          "word": "that",
+          "ipa": "ðæt",
+          "pos": "start"
+        },
+        {
+          "word": "the",
+          "ipa": "ðə",
+          "pos": "start"
+        },
+        {
+          "word": "this",
+          "ipa": "ðɪs",
+          "pos": "start"
+        },
+        {
+          "word": "they",
+          "ipa": "ðeɪ",
+          "pos": "start"
+        },
+        {
+          "word": "mother",
+          "ipa": "ˈmʌðɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "other",
+          "ipa": "ˈʌðɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "weather",
+          "ipa": "ˈwɛðɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "smooth",
+          "ipa": "smuð",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "they",
+          "targetIpa": "ðeɪ",
+          "contrast": "day",
+          "contrastIpa": "deɪ"
+        },
+        {
+          "target": "then",
+          "targetIpa": "ðɛn",
+          "contrast": "den",
+          "contrastIpa": "dɛn"
+        },
+        {
+          "target": "though",
+          "targetIpa": "ðoʊ",
+          "contrast": "dough",
+          "contrastIpa": "doʊ"
+        }
+      ]
+    },
+    "z": {
+      "kind": "consonant",
+      "label": "z",
+      "hangulHint": "s 자리에서 목을 울리는 '즈-'",
+      "card": {
+        "how": [
+          "s와 똑같이 혀끝을 윗잇몸 가까이 두고 닿지 않게 해요.",
+          "목을 울리면서 바람을 계속 내보내요. 벌이 '즈-' 하는 소리예요.",
+          "혀가 잇몸에 붙었다 떨어지면 안 돼요."
+        ],
+        "koreanTrap": "한국어 'ㅈ'으로 바꾸면 혀가 붙었다 터져서 dʒ가 돼요. zero가 '제로'가 돼요. 끝의 z는 s로 바뀌기 쉬워요.",
+        "tip": "'쓰-'를 내다가 목만 켜서 '즈-'로 바꿔요."
+      },
+      "sagittal": {
+        "place": "alveolar",
+        "manner": "fricative",
+        "voiced": true,
+        "tongue": "혀끝이 윗잇몸 바로 뒤, 좁은 홈",
+        "lips": "spread"
+      },
+      "spectrum": {
+        "peak": "high",
+        "note": "오른쪽 봉우리 + 아래쪽 떨림 막대"
+      },
+      "words": [
+        {
+          "word": "zoo",
+          "ipa": "zu",
+          "pos": "start"
+        },
+        {
+          "word": "zero",
+          "ipa": "ˈzɪroʊ",
+          "pos": "start"
+        },
+        {
+          "word": "zip",
+          "ipa": "zɪp",
+          "pos": "start"
+        },
+        {
+          "word": "busy",
+          "ipa": "ˈbɪzi",
+          "pos": "middle"
+        },
+        {
+          "word": "easy",
+          "ipa": "ˈizi",
+          "pos": "middle"
+        },
+        {
+          "word": "music",
+          "ipa": "ˈmjuzɪk",
+          "pos": "middle"
+        },
+        {
+          "word": "is",
+          "ipa": "ɪz",
+          "pos": "end"
+        },
+        {
+          "word": "size",
+          "ipa": "saɪz",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "zip",
+          "targetIpa": "zɪp",
+          "contrast": "sip",
+          "contrastIpa": "sɪp"
+        },
+        {
+          "target": "rise",
+          "targetIpa": "raɪz",
+          "contrast": "rice",
+          "contrastIpa": "raɪs"
+        },
+        {
+          "target": "zest",
+          "targetIpa": "zɛst",
+          "contrast": "jest",
+          "contrastIpa": "dʒɛst"
+        }
+      ]
+    },
+    "ɪ": {
+      "kind": "vowel",
+      "label": "ɪ",
+      "hangulHint": "짧고 힘 뺀 '이', '에' 쪽으로",
+      "card": {
+        "how": [
+          "'이'보다 혀를 조금 낮추고 힘을 빼요.",
+          "입꼬리를 옆으로 당기지 않아요.",
+          "짧게 끊어요."
+        ],
+        "koreanTrap": "한국어 '이'로 길게 내면 iː가 돼요. ship이 sheep, live가 leave로 들려요.",
+        "tip": "'이'와 '에' 사이를 짧게 툭. sit은 '씻'보다 '셋'에 조금 가까워요."
+      },
+      "sagittal": {
+        "height": "near_high",
+        "backness": "front",
+        "tense": false,
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "it",
+          "ipa": "ɪt",
+          "pos": "start"
+        },
+        {
+          "word": "in",
+          "ipa": "ɪn",
+          "pos": "start"
+        },
+        {
+          "word": "if",
+          "ipa": "ɪf",
+          "pos": "start"
+        },
+        {
+          "word": "big",
+          "ipa": "bɪɡ",
+          "pos": "middle"
+        },
+        {
+          "word": "sit",
+          "ipa": "sɪt",
+          "pos": "middle"
+        },
+        {
+          "word": "live",
+          "ipa": "lɪv",
+          "pos": "middle"
+        },
+        {
+          "word": "fish",
+          "ipa": "fɪʃ",
+          "pos": "middle"
+        },
+        {
+          "word": "milk",
+          "ipa": "mɪlk",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "ship",
+          "targetIpa": "ʃɪp",
+          "contrast": "sheep",
+          "contrastIpa": "ʃip"
+        },
+        {
+          "target": "live",
+          "targetIpa": "lɪv",
+          "contrast": "leave",
+          "contrastIpa": "liv"
+        },
+        {
+          "target": "sit",
+          "targetIpa": "sɪt",
+          "contrast": "seat",
+          "contrastIpa": "sit"
+        }
+      ]
+    },
+    "ʊ": {
+      "kind": "vowel",
+      "label": "ʊ",
+      "hangulHint": "짧고 힘 뺀 '우', '으' 쪽으로",
+      "card": {
+        "how": [
+          "'우'보다 입술을 덜 내밀고 혀를 조금 낮춰요.",
+          "힘을 빼고 짧게 내요.",
+          "턱은 거의 움직이지 않아요."
+        ],
+        "koreanTrap": "한국어 '우'로 길게 내면 uː가 돼요. full이 fool, look이 Luke로 들려요.",
+        "tip": "'우'와 '으' 사이를 짧게. book은 '부-크'가 아니라 '븍'에 가까워요."
+      },
+      "sagittal": {
+        "height": "near_high",
+        "backness": "back",
+        "tense": false,
+        "lips": "slightly_rounded"
+      },
+      "words": [
+        {
+          "word": "book",
+          "ipa": "bʊk",
+          "pos": "middle"
+        },
+        {
+          "word": "look",
+          "ipa": "lʊk",
+          "pos": "middle"
+        },
+        {
+          "word": "good",
+          "ipa": "ɡʊd",
+          "pos": "middle"
+        },
+        {
+          "word": "foot",
+          "ipa": "fʊt",
+          "pos": "middle"
+        },
+        {
+          "word": "put",
+          "ipa": "pʊt",
+          "pos": "middle"
+        },
+        {
+          "word": "full",
+          "ipa": "fʊl",
+          "pos": "middle"
+        },
+        {
+          "word": "should",
+          "ipa": "ʃʊd",
+          "pos": "middle"
+        },
+        {
+          "word": "woman",
+          "ipa": "ˈwʊmən",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "full",
+          "targetIpa": "fʊl",
+          "contrast": "fool",
+          "contrastIpa": "ful"
+        },
+        {
+          "target": "pull",
+          "targetIpa": "pʊl",
+          "contrast": "pool",
+          "contrastIpa": "pul"
+        },
+        {
+          "target": "look",
+          "targetIpa": "lʊk",
+          "contrast": "Luke",
+          "contrastIpa": "luk"
+        }
+      ]
+    },
+    "ʌ": {
+      "kind": "vowel",
+      "label": "ʌ",
+      "hangulHint": "입을 조금 벌린 짧은 '어'",
+      "card": {
+        "how": [
+          "입을 '어'보다 살짝 더 벌리고 혀는 가운데 편하게 둬요.",
+          "입술은 둥글리지 않아요.",
+          "짧고 힘 있게 내요."
+        ],
+        "koreanTrap": "입을 크게 벌려 '아'로 내면 ɑ가 돼요. cut이 cot, luck이 lock으로 들려요.",
+        "tip": "배를 살짝 맞은 듯 짧게 '어!'. fun은 '펀'에 가까워요."
+      },
+      "sagittal": {
+        "height": "open_mid",
+        "backness": "central_back",
+        "tense": false,
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "up",
+          "ipa": "ʌp",
+          "pos": "start"
+        },
+        {
+          "word": "us",
+          "ipa": "ʌs",
+          "pos": "start"
+        },
+        {
+          "word": "other",
+          "ipa": "ˈʌðɚ",
+          "pos": "start"
+        },
+        {
+          "word": "fun",
+          "ipa": "fʌn",
+          "pos": "middle"
+        },
+        {
+          "word": "but",
+          "ipa": "bʌt",
+          "pos": "middle"
+        },
+        {
+          "word": "love",
+          "ipa": "lʌv",
+          "pos": "middle"
+        },
+        {
+          "word": "money",
+          "ipa": "ˈmʌni",
+          "pos": "middle"
+        },
+        {
+          "word": "lunch",
+          "ipa": "lʌntʃ",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "cut",
+          "targetIpa": "kʌt",
+          "contrast": "cot",
+          "contrastIpa": "kɑt"
+        },
+        {
+          "target": "luck",
+          "targetIpa": "lʌk",
+          "contrast": "lock",
+          "contrastIpa": "lɑk"
+        },
+        {
+          "target": "hut",
+          "targetIpa": "hʌt",
+          "contrast": "hot",
+          "contrastIpa": "hɑt"
+        }
+      ]
+    },
+    "ə": {
+      "kind": "vowel",
+      "label": "ə",
+      "hangulHint": "힘을 완전히 뺀 아주 짧은 '어'",
+      "card": {
+        "how": [
+          "입, 혀, 턱 모두 힘을 빼요.",
+          "강세 없는 자리에서 아주 짧고 약하게 '어'.",
+          "글자가 a, o, e, u 무엇이든 강세가 없으면 이 소리가 돼요."
+        ],
+        "koreanTrap": "글자대로 또박또박 읽으면(today를 '투데이') 리듬이 무너져요.",
+        "tip": "강세 음절은 크고 길게, ə는 거의 삼키듯. today = tə-DAY."
+      },
+      "sagittal": {
+        "height": "mid",
+        "backness": "central",
+        "tense": false,
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "about",
+          "ipa": "əˈbaʊt",
+          "pos": "start"
+        },
+        {
+          "word": "ago",
+          "ipa": "əˈɡoʊ",
+          "pos": "start"
+        },
+        {
+          "word": "today",
+          "ipa": "təˈdeɪ",
+          "pos": "middle"
+        },
+        {
+          "word": "lemon",
+          "ipa": "ˈlɛmən",
+          "pos": "middle"
+        },
+        {
+          "word": "problem",
+          "ipa": "ˈprɑbləm",
+          "pos": "middle"
+        },
+        {
+          "word": "sofa",
+          "ipa": "ˈsoʊfə",
+          "pos": "end"
+        },
+        {
+          "word": "banana",
+          "ipa": "bəˈnænə",
+          "pos": "end"
+        },
+        {
+          "word": "pizza",
+          "ipa": "ˈpitsə",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "to",
+          "targetIpa": "tə",
+          "contrast": "two",
+          "contrastIpa": "tu"
+        },
+        {
+          "target": "for",
+          "targetIpa": "fɚ",
+          "contrast": "four",
+          "contrastIpa": "fɔr"
+        },
+        {
+          "target": "can",
+          "targetIpa": "kən",
+          "contrast": "can't",
+          "contrastIpa": "kænt"
+        }
+      ],
+      "minimalPairsNote": "ə는 약형과 강형 대조로 연습해요(문장 속 to, for, can)."
+    },
+    "æ": {
+      "kind": "vowel",
+      "label": "æ",
+      "hangulHint": "입을 크게 벌린 '애'",
+      "card": {
+        "how": [
+          "턱을 크게 내리고 입꼬리를 옆으로 벌려요.",
+          "혀는 앞쪽 아래에 납작하게 둬요.",
+          "'에'와 '아' 사이, 조금 길게 내요."
+        ],
+        "koreanTrap": "한국어 '애'(실제로는 '에'와 같음)로 내면 ɛ가 돼요. bad가 bed, man이 men으로 들려요.",
+        "tip": "손가락 두 개가 들어갈 만큼 입을 벌리고 '애-'."
+      },
+      "sagittal": {
+        "height": "near_open",
+        "backness": "front",
+        "tense": false,
+        "lips": "spread"
+      },
+      "words": [
+        {
+          "word": "apple",
+          "ipa": "ˈæpəl",
+          "pos": "start"
+        },
+        {
+          "word": "after",
+          "ipa": "ˈæftɚ",
+          "pos": "start"
+        },
+        {
+          "word": "ask",
+          "ipa": "æsk",
+          "pos": "start"
+        },
+        {
+          "word": "bad",
+          "ipa": "bæd",
+          "pos": "middle"
+        },
+        {
+          "word": "cat",
+          "ipa": "kæt",
+          "pos": "middle"
+        },
+        {
+          "word": "man",
+          "ipa": "mæn",
+          "pos": "middle"
+        },
+        {
+          "word": "class",
+          "ipa": "klæs",
+          "pos": "middle"
+        },
+        {
+          "word": "have",
+          "ipa": "hæv",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "bad",
+          "targetIpa": "bæd",
+          "contrast": "bed",
+          "contrastIpa": "bɛd"
+        },
+        {
+          "target": "man",
+          "targetIpa": "mæn",
+          "contrast": "men",
+          "contrastIpa": "mɛn"
+        },
+        {
+          "target": "sad",
+          "targetIpa": "sæd",
+          "contrast": "said",
+          "contrastIpa": "sɛd"
+        }
+      ]
+    },
+    "ʒ": {
+      "kind": "consonant",
+      "label": "ʒ",
+      "hangulHint": "입술을 내민 '쥐-' 떨림소리 (ʃ + 목소리)",
+      "card": {
+        "how": [
+          "ʃ와 똑같이 혀 앞쪽을 잇몸 뒤 오목한 곳으로 올리고 입술을 둥글게 내밀어요.",
+          "혀를 붙이지 말고 그 틈으로 바람을 계속 내보내요.",
+          "목을 울려요. 목에 손을 대면 떨림이 느껴져요."
+        ],
+        "koreanTrap": "한국어 'ㅈ'으로 바꾸면 혀가 붙었다 터져서 dʒ가 돼요. television이 '텔레비전'처럼 딱딱해져요.",
+        "tip": "'쉬-'를 길게 내다가 목만 켜서 '쥐-'로 바꿔요. 혀는 끝까지 떨어져 있어요."
+      },
+      "sagittal": {
+        "place": "postalveolar",
+        "manner": "fricative",
+        "voiced": true,
+        "tongue": "혀 앞쪽이 잇몸 뒤로 올라감, 넓은 틈",
+        "lips": "rounded"
+      },
+      "spectrum": {
+        "peak": "mid",
+        "note": "가운데 둥근 봉우리 + 아래쪽 떨림 막대"
+      },
+      "words": [
+        {
+          "word": "usually",
+          "ipa": "ˈjuʒuəli",
+          "pos": "middle"
+        },
+        {
+          "word": "measure",
+          "ipa": "ˈmɛʒɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "pleasure",
+          "ipa": "ˈplɛʒɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "vision",
+          "ipa": "ˈvɪʒən",
+          "pos": "middle"
+        },
+        {
+          "word": "decision",
+          "ipa": "dɪˈsɪʒən",
+          "pos": "middle"
+        },
+        {
+          "word": "casual",
+          "ipa": "ˈkæʒuəl",
+          "pos": "middle"
+        },
+        {
+          "word": "garage",
+          "ipa": "ɡəˈrɑʒ",
+          "pos": "end"
+        },
+        {
+          "word": "beige",
+          "ipa": "beɪʒ",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "lesion",
+          "targetIpa": "ˈliʒən",
+          "contrast": "legion",
+          "contrastIpa": "ˈlidʒən"
+        },
+        {
+          "target": "version",
+          "targetIpa": "ˈvɝʒən",
+          "contrast": "virgin",
+          "contrastIpa": "ˈvɝdʒən"
+        },
+        {
+          "target": "Persian",
+          "targetIpa": "ˈpɝʒən",
+          "contrast": "person",
+          "contrastIpa": "ˈpɝsən"
+        }
+      ]
+    },
+    "v": {
+      "kind": "consonant",
+      "label": "v",
+      "hangulHint": "f 자리에서 목을 울리는 'v-'",
+      "card": {
+        "how": [
+          "f와 똑같이 윗니 끝을 아랫입술 안쪽에 가볍게 올려요.",
+          "목을 울리면서 그 틈으로 바람을 계속 내보내요. 입술이 간지러워요.",
+          "두 입술이 붙으면 안 돼요."
+        ],
+        "koreanTrap": "한국어 'ㅂ'으로 바꾸면 두 입술이 붙었다 터져서 b가 돼요. very가 berry, vest가 best로 들려요.",
+        "tip": "'ffff-'를 내다가 목만 켜서 'vvvv-'. 아랫입술이 떨리는지 느껴봐요."
+      },
+      "sagittal": {
+        "place": "labiodental",
+        "manner": "fricative",
+        "voiced": true,
+        "tongue": "혀는 편하게 아래",
+        "lips": "upper_teeth_on_lower_lip"
+      },
+      "spectrum": {
+        "peak": "low",
+        "note": "평평한 바람 + 아래쪽 떨림 막대"
+      },
+      "words": [
+        {
+          "word": "very",
+          "ipa": "ˈvɛri",
+          "pos": "start"
+        },
+        {
+          "word": "voice",
+          "ipa": "vɔɪs",
+          "pos": "start"
+        },
+        {
+          "word": "video",
+          "ipa": "ˈvɪdioʊ",
+          "pos": "start"
+        },
+        {
+          "word": "visit",
+          "ipa": "ˈvɪzɪt",
+          "pos": "start"
+        },
+        {
+          "word": "movie",
+          "ipa": "ˈmuvi",
+          "pos": "middle"
+        },
+        {
+          "word": "seven",
+          "ipa": "ˈsɛvən",
+          "pos": "middle"
+        },
+        {
+          "word": "love",
+          "ipa": "lʌv",
+          "pos": "end"
+        },
+        {
+          "word": "have",
+          "ipa": "hæv",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "vest",
+          "targetIpa": "vɛst",
+          "contrast": "best",
+          "contrastIpa": "bɛst"
+        },
+        {
+          "target": "very",
+          "targetIpa": "ˈvɛri",
+          "contrast": "berry",
+          "contrastIpa": "ˈbɛri"
+        },
+        {
+          "target": "van",
+          "targetIpa": "væn",
+          "contrast": "ban",
+          "contrastIpa": "bæn"
+        }
+      ]
+    },
+    "ɚ": {
+      "kind": "vowel",
+      "label": "ɚ",
+      "hangulHint": "혀를 뒤로 모은 '어r'",
+      "card": {
+        "how": [
+          "'어' 입모양에서 혀끝을 살짝 들거나 혀 몸통을 뒤로 모아요. 어디에도 닿지 않아요.",
+          "입술을 조금 둥글게 해요.",
+          "모음 내내 r 색깔이 유지돼요. 끝에 r을 따로 붙이는 게 아니에요."
+        ],
+        "koreanTrap": "'버드', '워크'처럼 '어'만 내고 r을 빼면 ə나 ʌ로 들려요. bird가 bud, hurt가 hut처럼 들려요.",
+        "tip": "처음부터 혀를 뒤로 모은 채 '얼-'을 길게. her = '허' 아니고 'hɚ-'."
+      },
+      "sagittal": {
+        "height": "mid",
+        "backness": "central",
+        "tense": false,
+        "lips": "slightly_rounded",
+        "rhotic": true
+      },
+      "words": [
+        {
+          "word": "her",
+          "ipa": "hɝ",
+          "pos": "middle"
+        },
+        {
+          "word": "bird",
+          "ipa": "bɝd",
+          "pos": "middle"
+        },
+        {
+          "word": "word",
+          "ipa": "wɝd",
+          "pos": "middle"
+        },
+        {
+          "word": "work",
+          "ipa": "wɝk",
+          "pos": "middle"
+        },
+        {
+          "word": "first",
+          "ipa": "fɝst",
+          "pos": "middle"
+        },
+        {
+          "word": "learn",
+          "ipa": "lɝn",
+          "pos": "middle"
+        },
+        {
+          "word": "water",
+          "ipa": "ˈwɔɾɚ",
+          "pos": "end"
+        },
+        {
+          "word": "teacher",
+          "ipa": "ˈtitʃɚ",
+          "pos": "end"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "bird",
+          "targetIpa": "bɝd",
+          "contrast": "bud",
+          "contrastIpa": "bʌd"
+        },
+        {
+          "target": "hurt",
+          "targetIpa": "hɝt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "first",
+          "targetIpa": "fɝst",
+          "contrast": "fast",
+          "contrastIpa": "fæst"
+        }
+      ]
+    },
+    "i": {
+      "kind": "vowel",
+      "label": "i",
+      "hangulHint": "입꼬리를 당긴 긴 '이-'",
+      "card": {
+        "how": [
+          "혀 앞쪽을 높이 올리고 입꼬리를 옆으로 당겨요.",
+          "혀와 입술에 힘을 주고 팽팽하게 내요.",
+          "ɪ보다 길게 '이-' 해요."
+        ],
+        "koreanTrap": "짧고 힘없이 끊으면 ɪ로 들려요. sheep이 ship, leave가 live로 들려요.",
+        "tip": "웃듯이 입꼬리를 당기고 '이-'를 ɪ의 두 배 길이로."
+      },
+      "sagittal": {
+        "height": "high",
+        "backness": "front",
+        "tense": true,
+        "lips": "spread"
+      },
+      "words": [
+        {
+          "word": "eat",
+          "ipa": "it",
+          "pos": "start"
+        },
+        {
+          "word": "each",
+          "ipa": "itʃ",
+          "pos": "start"
+        },
+        {
+          "word": "see",
+          "ipa": "si",
+          "pos": "end"
+        },
+        {
+          "word": "tea",
+          "ipa": "ti",
+          "pos": "end"
+        },
+        {
+          "word": "people",
+          "ipa": "ˈpipəl",
+          "pos": "middle"
+        },
+        {
+          "word": "week",
+          "ipa": "wik",
+          "pos": "middle"
+        },
+        {
+          "word": "need",
+          "ipa": "nid",
+          "pos": "middle"
+        },
+        {
+          "word": "cheese",
+          "ipa": "tʃiz",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "sheep",
+          "targetIpa": "ʃip",
+          "contrast": "ship",
+          "contrastIpa": "ʃɪp"
+        },
+        {
+          "target": "leave",
+          "targetIpa": "liv",
+          "contrast": "live",
+          "contrastIpa": "lɪv"
+        },
+        {
+          "target": "seat",
+          "targetIpa": "sit",
+          "contrast": "sit",
+          "contrastIpa": "sɪt"
+        }
+      ]
+    },
+    "ɛ": {
+      "kind": "vowel",
+      "label": "ɛ",
+      "hangulHint": "한국어 '에'",
+      "card": {
+        "how": [
+          "한국어 '에'처럼 턱을 조금 내려요.",
+          "혀는 앞쪽 중간 높이에 둬요.",
+          "짧게 내요."
+        ],
+        "koreanTrap": "æ와 헷갈려서 입을 너무 크게 벌리면 bed가 bad로 들려요.",
+        "tip": "턱은 손가락 한 개만큼. æ(두 개)와 벌림 차이를 느껴요."
+      },
+      "sagittal": {
+        "height": "open_mid",
+        "backness": "front",
+        "tense": false,
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "egg",
+          "ipa": "ɛɡ",
+          "pos": "start"
+        },
+        {
+          "word": "every",
+          "ipa": "ˈɛvri",
+          "pos": "start"
+        },
+        {
+          "word": "bed",
+          "ipa": "bɛd",
+          "pos": "middle"
+        },
+        {
+          "word": "said",
+          "ipa": "sɛd",
+          "pos": "middle"
+        },
+        {
+          "word": "friend",
+          "ipa": "frɛnd",
+          "pos": "middle"
+        },
+        {
+          "word": "head",
+          "ipa": "hɛd",
+          "pos": "middle"
+        },
+        {
+          "word": "get",
+          "ipa": "ɡɛt",
+          "pos": "middle"
+        },
+        {
+          "word": "ten",
+          "ipa": "tɛn",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "bed",
+          "targetIpa": "bɛd",
+          "contrast": "bad",
+          "contrastIpa": "bæd"
+        },
+        {
+          "target": "men",
+          "targetIpa": "mɛn",
+          "contrast": "man",
+          "contrastIpa": "mæn"
+        },
+        {
+          "target": "said",
+          "targetIpa": "sɛd",
+          "contrast": "sad",
+          "contrastIpa": "sæd"
+        }
+      ]
+    },
+    "ɑ": {
+      "kind": "vowel",
+      "label": "ɑ",
+      "hangulHint": "입을 크게 벌린 '아'",
+      "card": {
+        "how": [
+          "턱을 크게 내리고 혀를 뒤쪽 아래에 납작하게 둬요.",
+          "입술은 둥글리지 않아요.",
+          "ʌ보다 입을 더 벌리고 조금 길게."
+        ],
+        "koreanTrap": "글자 o를 보고 '오'로 읽으면 oʊ가 돼요. hot이 '홋', job이 '조브'처럼 들려요.",
+        "tip": "병원에서 '아-' 하듯 크게. hot = '핫'에 가까워요."
+      },
+      "sagittal": {
+        "height": "open",
+        "backness": "back",
+        "tense": false,
+        "lips": "neutral"
+      },
+      "words": [
+        {
+          "word": "hot",
+          "ipa": "hɑt",
+          "pos": "middle"
+        },
+        {
+          "word": "stop",
+          "ipa": "stɑp",
+          "pos": "middle"
+        },
+        {
+          "word": "box",
+          "ipa": "bɑks",
+          "pos": "middle"
+        },
+        {
+          "word": "job",
+          "ipa": "dʒɑb",
+          "pos": "middle"
+        },
+        {
+          "word": "shop",
+          "ipa": "ʃɑp",
+          "pos": "middle"
+        },
+        {
+          "word": "lot",
+          "ipa": "lɑt",
+          "pos": "middle"
+        },
+        {
+          "word": "father",
+          "ipa": "ˈfɑðɚ",
+          "pos": "middle"
+        },
+        {
+          "word": "calm",
+          "ipa": "kɑm",
+          "pos": "middle"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "hot",
+          "targetIpa": "hɑt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "lock",
+          "targetIpa": "lɑk",
+          "contrast": "luck",
+          "contrastIpa": "lʌk"
+        },
+        {
+          "target": "cot",
+          "targetIpa": "kɑt",
+          "contrast": "cut",
+          "contrastIpa": "kʌt"
+        }
+      ]
+    },
+    "θ·ð": {
+      "kind": "consonant",
+      "label": "θ·ð",
+      "mode": "review",
+      "group": [
+        "θ",
+        "ð"
+      ],
+      "hangulHint": "혀끝을 윗니에: 바람(θ)과 떨림(ð)",
+      "card": {
+        "how": [
+          "두 소리 모두 혀끝을 윗니 끝에 대요.",
+          "θ는 목을 끄고 바람만, ð는 목을 켜고 떨림과 함께.",
+          "혀가 이 뒤로 들어가면 s/z, 잇몸을 치면 t/d가 돼요."
+        ],
+        "koreanTrap": "think가 sink, they가 day로 바뀌는 게 가장 흔한 실수예요.",
+        "tip": "거울을 보고 혀끝이 살짝 보이는지 확인하며 연습해요."
+      },
+      "words": [
+        {
+          "word": "think",
+          "ipa": "θɪŋk",
+          "pos": "start",
+          "sym": "θ"
+        },
+        {
+          "word": "both",
+          "ipa": "boʊθ",
+          "pos": "end",
+          "sym": "θ"
+        },
+        {
+          "word": "birthday",
+          "ipa": "ˈbɝθdeɪ",
+          "pos": "middle",
+          "sym": "θ"
+        },
+        {
+          "word": "health",
+          "ipa": "hɛlθ",
+          "pos": "end",
+          "sym": "θ"
+        },
+        {
+          "word": "this",
+          "ipa": "ðɪs",
+          "pos": "start",
+          "sym": "ð"
+        },
+        {
+          "word": "brother",
+          "ipa": "ˈbrʌðɚ",
+          "pos": "middle",
+          "sym": "ð"
+        },
+        {
+          "word": "together",
+          "ipa": "təˈɡɛðɚ",
+          "pos": "middle",
+          "sym": "ð"
+        },
+        {
+          "word": "breathe",
+          "ipa": "brið",
+          "pos": "end",
+          "sym": "ð"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "thank",
+          "targetIpa": "θæŋk",
+          "contrast": "sank",
+          "contrastIpa": "sæŋk"
+        },
+        {
+          "target": "those",
+          "targetIpa": "ðoʊz",
+          "contrast": "doze",
+          "contrastIpa": "doʊz"
+        },
+        {
+          "target": "teeth",
+          "targetIpa": "tiθ",
+          "contrast": "teethe",
+          "contrastIpa": "tið"
+        }
+      ]
+    },
+    "s·z·ʃ·ʒ": {
+      "kind": "consonant",
+      "label": "s·z·ʃ·ʒ",
+      "mode": "review",
+      "group": [
+        "s",
+        "z",
+        "ʃ",
+        "ʒ"
+      ],
+      "hangulHint": "혀 자리(앞/뒤) × 목 울림(끔/켬)",
+      "card": {
+        "how": [
+          "s·z는 혀끝이 윗잇몸 바로 뒤, 입꼬리를 옆으로.",
+          "ʃ·ʒ는 혀가 조금 뒤로, 입술을 둥글게 내밀어요.",
+          "s·ʃ는 목을 끄고, z·ʒ는 목을 켜요."
+        ],
+        "koreanTrap": "'시'는 ʃ로, 'ㅈ'은 dʒ로 바뀌기 쉬워요. 끝의 z는 s로 약해지기 쉬워요.",
+        "tip": "같은 혀 자리에서 목만 껐다 켜며 s↔z, ʃ↔ʒ를 바꿔봐요."
+      },
+      "words": [
+        {
+          "word": "sun",
+          "ipa": "sʌn",
+          "pos": "start",
+          "sym": "s"
+        },
+        {
+          "word": "nice",
+          "ipa": "naɪs",
+          "pos": "end",
+          "sym": "s"
+        },
+        {
+          "word": "lazy",
+          "ipa": "ˈleɪzi",
+          "pos": "middle",
+          "sym": "z"
+        },
+        {
+          "word": "news",
+          "ipa": "nuz",
+          "pos": "end",
+          "sym": "z"
+        },
+        {
+          "word": "shower",
+          "ipa": "ˈʃaʊɚ",
+          "pos": "start",
+          "sym": "ʃ"
+        },
+        {
+          "word": "wish",
+          "ipa": "wɪʃ",
+          "pos": "end",
+          "sym": "ʃ"
+        },
+        {
+          "word": "usually",
+          "ipa": "ˈjuʒuəli",
+          "pos": "middle",
+          "sym": "ʒ"
+        },
+        {
+          "word": "television",
+          "ipa": "ˈtɛləˌvɪʒən",
+          "pos": "middle",
+          "sym": "ʒ"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "rice",
+          "targetIpa": "raɪs",
+          "contrast": "rise",
+          "contrastIpa": "raɪz"
+        },
+        {
+          "target": "sea",
+          "targetIpa": "si",
+          "contrast": "she",
+          "contrastIpa": "ʃi"
+        },
+        {
+          "target": "version",
+          "targetIpa": "ˈvɝʒən",
+          "contrast": "virgin",
+          "contrastIpa": "ˈvɝdʒən"
+        }
+      ]
+    },
+    "æ+": {
+      "kind": "vowel",
+      "label": "æ",
+      "mode": "review",
+      "group": [
+        "æ"
+      ],
+      "hangulHint": "입을 크게 벌린 '애' 복습",
+      "card": {
+        "how": [
+          "턱을 크게 내리고 입꼬리를 옆으로 벌려요.",
+          "혀는 앞쪽 아래에 납작하게 둬요.",
+          "'에'와 '아' 사이, 조금 길게 내요."
+        ],
+        "koreanTrap": "한국어 '애'(실제로는 '에'와 같음)로 내면 ɛ가 돼요. bad가 bed, man이 men으로 들려요.",
+        "tip": "손가락 두 개가 들어갈 만큼 입을 벌리고 '애-'."
+      },
+      "words": [
+        {
+          "word": "back",
+          "ipa": "bæk",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "black",
+          "ipa": "blæk",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "happy",
+          "ipa": "ˈhæpi",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "laugh",
+          "ipa": "læf",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "answer",
+          "ipa": "ˈænsɚ",
+          "pos": "start",
+          "sym": "æ"
+        },
+        {
+          "word": "family",
+          "ipa": "ˈfæməli",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "thanks",
+          "ipa": "θæŋks",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "camera",
+          "ipa": "ˈkæmrə",
+          "pos": "middle",
+          "sym": "æ"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "pan",
+          "targetIpa": "pæn",
+          "contrast": "pen",
+          "contrastIpa": "pɛn"
+        },
+        {
+          "target": "had",
+          "targetIpa": "hæd",
+          "contrast": "head",
+          "contrastIpa": "hɛd"
+        },
+        {
+          "target": "cat",
+          "targetIpa": "kæt",
+          "contrast": "cut",
+          "contrastIpa": "kʌt"
+        }
+      ]
+    },
+    "ə+": {
+      "kind": "vowel",
+      "label": "ə",
+      "mode": "review",
+      "group": [
+        "ə"
+      ],
+      "hangulHint": "힘을 뺀 짧은 '어' 복습",
+      "card": {
+        "how": [
+          "입, 혀, 턱 모두 힘을 빼요.",
+          "강세 없는 자리에서 아주 짧고 약하게 '어'.",
+          "글자가 a, o, e, u 무엇이든 강세가 없으면 이 소리가 돼요."
+        ],
+        "koreanTrap": "글자대로 또박또박 읽으면(today를 '투데이') 리듬이 무너져요.",
+        "tip": "강세 음절은 크고 길게, ə는 거의 삼키듯. today = tə-DAY."
+      },
+      "words": [
+        {
+          "word": "again",
+          "ipa": "əˈɡɛn",
+          "pos": "start",
+          "sym": "ə"
+        },
+        {
+          "word": "across",
+          "ipa": "əˈkrɔs",
+          "pos": "start",
+          "sym": "ə"
+        },
+        {
+          "word": "support",
+          "ipa": "səˈpɔrt",
+          "pos": "start",
+          "sym": "ə"
+        },
+        {
+          "word": "idea",
+          "ipa": "aɪˈdiə",
+          "pos": "end",
+          "sym": "ə"
+        },
+        {
+          "word": "second",
+          "ipa": "ˈsɛkənd",
+          "pos": "middle",
+          "sym": "ə"
+        },
+        {
+          "word": "famous",
+          "ipa": "ˈfeɪməs",
+          "pos": "middle",
+          "sym": "ə"
+        },
+        {
+          "word": "open",
+          "ipa": "ˈoʊpən",
+          "pos": "middle",
+          "sym": "ə"
+        },
+        {
+          "word": "China",
+          "ipa": "ˈtʃaɪnə",
+          "pos": "end",
+          "sym": "ə"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "of",
+          "targetIpa": "əv",
+          "contrast": "off",
+          "contrastIpa": "ɔf"
+        },
+        {
+          "target": "sofa",
+          "targetIpa": "ˈsoʊfə",
+          "contrast": "so far",
+          "contrastIpa": "soʊ fɑr"
+        },
+        {
+          "target": "to",
+          "targetIpa": "tə",
+          "contrast": "two",
+          "contrastIpa": "tu"
+        }
+      ],
+      "minimalPairsNote": "ə는 약하게 줄인 소리와 또렷한 소리를 비교해요."
+    },
+    "r·l": {
+      "kind": "consonant",
+      "label": "r·l",
+      "mode": "contrast",
+      "group": [
+        "r",
+        "l"
+      ],
+      "hangulHint": "혀끝이 닿으면 l, 안 닿으면 r",
+      "card": {
+        "how": [
+          "l은 혀끝을 윗잇몸에 꾹 붙이고 시작해요.",
+          "r은 입술을 살짝 내밀고 혀끝을 띄운 채 시작해요.",
+          "번갈아 말하며 혀끝이 닿는지 안 닿는지만 느껴요."
+        ],
+        "koreanTrap": "한국어 'ㄹ'은 둘의 중간이라 둘 다 애매해져요. right와 light가 같게 들려요.",
+        "tip": "r 앞에 작게 '(우)', l 앞에 작게 '(을)'을 붙여 시작해요."
+      },
+      "words": [
+        {
+          "word": "right",
+          "ipa": "raɪt",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "light",
+          "ipa": "laɪt",
+          "pos": "start",
+          "sym": "l"
+        },
+        {
+          "word": "read",
+          "ipa": "rid",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "lead",
+          "ipa": "lid",
+          "pos": "start",
+          "sym": "l"
+        },
+        {
+          "word": "pray",
+          "ipa": "preɪ",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "play",
+          "ipa": "pleɪ",
+          "pos": "middle",
+          "sym": "l"
+        },
+        {
+          "word": "fry",
+          "ipa": "fraɪ",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "fly",
+          "ipa": "flaɪ",
+          "pos": "middle",
+          "sym": "l"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "pray",
+          "targetIpa": "preɪ",
+          "contrast": "play",
+          "contrastIpa": "pleɪ"
+        },
+        {
+          "target": "fry",
+          "targetIpa": "fraɪ",
+          "contrast": "fly",
+          "contrastIpa": "flaɪ"
+        },
+        {
+          "target": "grass",
+          "targetIpa": "ɡræs",
+          "contrast": "glass",
+          "contrastIpa": "ɡlæs"
+        }
+      ]
+    },
+    "f·v": {
+      "kind": "consonant",
+      "label": "f·v",
+      "mode": "review",
+      "group": [
+        "f",
+        "v"
+      ],
+      "hangulHint": "윗니+아랫입술: 바람(f)과 떨림(v)",
+      "card": {
+        "how": [
+          "둘 다 윗니를 아랫입술에 가볍게 올려요.",
+          "f는 목을 끄고 바람만, v는 목을 켜요.",
+          "두 입술이 붙으면 p·b가 돼요."
+        ],
+        "koreanTrap": "f는 'ㅍ'(p), v는 'ㅂ'(b)로 바뀌기 쉬워요.",
+        "tip": "'ffff-' 하다가 목만 켜서 'vvvv-'로 이어 바꿔봐요."
+      },
+      "words": [
+        {
+          "word": "fine",
+          "ipa": "faɪn",
+          "pos": "start",
+          "sym": "f"
+        },
+        {
+          "word": "vine",
+          "ipa": "vaɪn",
+          "pos": "start",
+          "sym": "v"
+        },
+        {
+          "word": "fan",
+          "ipa": "fæn",
+          "pos": "start",
+          "sym": "f"
+        },
+        {
+          "word": "van",
+          "ipa": "væn",
+          "pos": "start",
+          "sym": "v"
+        },
+        {
+          "word": "few",
+          "ipa": "fju",
+          "pos": "start",
+          "sym": "f"
+        },
+        {
+          "word": "view",
+          "ipa": "vju",
+          "pos": "start",
+          "sym": "v"
+        },
+        {
+          "word": "leaf",
+          "ipa": "lif",
+          "pos": "end",
+          "sym": "f"
+        },
+        {
+          "word": "leave",
+          "ipa": "liv",
+          "pos": "end",
+          "sym": "v"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "fan",
+          "targetIpa": "fæn",
+          "contrast": "van",
+          "contrastIpa": "væn"
+        },
+        {
+          "target": "few",
+          "targetIpa": "fju",
+          "contrast": "view",
+          "contrastIpa": "vju"
+        },
+        {
+          "target": "leaf",
+          "targetIpa": "lif",
+          "contrast": "leave",
+          "contrastIpa": "liv"
+        }
+      ]
+    },
+    "æ·ɛ": {
+      "kind": "vowel",
+      "label": "æ·ɛ",
+      "mode": "contrast",
+      "group": [
+        "æ",
+        "ɛ"
+      ],
+      "hangulHint": "턱을 크게(æ) / 조금(ɛ)",
+      "card": {
+        "how": [
+          "æ는 턱을 손가락 두 개만큼 내리고 입꼬리를 옆으로.",
+          "ɛ는 한국어 '에'처럼 손가락 한 개만큼.",
+          "턱 높이 차이만으로 두 소리를 구별해요."
+        ],
+        "koreanTrap": "한국어는 '애'와 '에'를 같게 발음해서 bad와 bed가 똑같이 들려요.",
+        "tip": "거울 앞에서 bad-bed를 번갈아 말하며 턱이 내려가는지 봐요."
+      },
+      "words": [
+        {
+          "word": "bad",
+          "ipa": "bæd",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "bed",
+          "ipa": "bɛd",
+          "pos": "middle",
+          "sym": "ɛ"
+        },
+        {
+          "word": "man",
+          "ipa": "mæn",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "men",
+          "ipa": "mɛn",
+          "pos": "middle",
+          "sym": "ɛ"
+        },
+        {
+          "word": "pan",
+          "ipa": "pæn",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "pen",
+          "ipa": "pɛn",
+          "pos": "middle",
+          "sym": "ɛ"
+        },
+        {
+          "word": "sat",
+          "ipa": "sæt",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "set",
+          "ipa": "sɛt",
+          "pos": "middle",
+          "sym": "ɛ"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "had",
+          "targetIpa": "hæd",
+          "contrast": "head",
+          "contrastIpa": "hɛd"
+        },
+        {
+          "target": "sad",
+          "targetIpa": "sæd",
+          "contrast": "said",
+          "contrastIpa": "sɛd"
+        },
+        {
+          "target": "bag",
+          "targetIpa": "bæɡ",
+          "contrast": "beg",
+          "contrastIpa": "bɛɡ"
+        }
+      ]
+    },
+    "w·j": {
+      "kind": "consonant",
+      "label": "w·j",
+      "mode": "review",
+      "group": [
+        "w",
+        "j"
+      ],
+      "hangulHint": "입술 모으기(w) / 혀 가운데 올리기(y)",
+      "card": {
+        "how": [
+          "w는 입술을 작고 둥글게 모았다가 풀어요.",
+          "y(j)는 혀 가운데를 입천장 쪽으로 올렸다가 미끄러져요.",
+          "둘 다 모음 앞에서 짧게 지나가는 소리예요."
+        ],
+        "koreanTrap": "'우' 앞의 w(would), '이' 앞의 y(year)를 빼먹기 쉬워요.",
+        "tip": "wet-yet을 번갈아 말하며 입술이 움직이는지, 혀가 움직이는지 느껴요."
+      },
+      "words": [
+        {
+          "word": "wet",
+          "ipa": "wɛt",
+          "pos": "start",
+          "sym": "w"
+        },
+        {
+          "word": "yet",
+          "ipa": "jɛt",
+          "pos": "start",
+          "sym": "j"
+        },
+        {
+          "word": "well",
+          "ipa": "wɛl",
+          "pos": "start",
+          "sym": "w"
+        },
+        {
+          "word": "yell",
+          "ipa": "jɛl",
+          "pos": "start",
+          "sym": "j"
+        },
+        {
+          "word": "wear",
+          "ipa": "wɛr",
+          "pos": "start",
+          "sym": "w"
+        },
+        {
+          "word": "year",
+          "ipa": "jɪr",
+          "pos": "start",
+          "sym": "j"
+        },
+        {
+          "word": "walk",
+          "ipa": "wɔk",
+          "pos": "start",
+          "sym": "w"
+        },
+        {
+          "word": "young",
+          "ipa": "jʌŋ",
+          "pos": "start",
+          "sym": "j"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "wet",
+          "targetIpa": "wɛt",
+          "contrast": "yet",
+          "contrastIpa": "jɛt"
+        },
+        {
+          "target": "well",
+          "targetIpa": "wɛl",
+          "contrast": "yell",
+          "contrastIpa": "jɛl"
+        },
+        {
+          "target": "woo",
+          "targetIpa": "wu",
+          "contrast": "you",
+          "contrastIpa": "ju"
+        }
+      ]
+    },
+    "ʌ·ɑ": {
+      "kind": "vowel",
+      "label": "ʌ·ɑ",
+      "mode": "contrast",
+      "group": [
+        "ʌ",
+        "ɑ"
+      ],
+      "hangulHint": "짧은 '어'(ʌ) / 크게 벌린 '아'(ɑ)",
+      "card": {
+        "how": [
+          "ʌ는 입을 조금만 벌리고 짧게 '어!'.",
+          "ɑ는 턱을 크게 내리고 조금 길게 '아-'.",
+          "글자 u는 대개 ʌ, 글자 o는 대개 ɑ예요."
+        ],
+        "koreanTrap": "ʌ를 '아'로 크게 내면 cut이 cot이 되고, ɑ를 '오'로 읽으면 hot이 '홋'이 돼요.",
+        "tip": "cut-cot을 번갈아 말하며 턱 벌림 차이를 크게 만들어요."
+      },
+      "words": [
+        {
+          "word": "cut",
+          "ipa": "kʌt",
+          "pos": "middle",
+          "sym": "ʌ"
+        },
+        {
+          "word": "cot",
+          "ipa": "kɑt",
+          "pos": "middle",
+          "sym": "ɑ"
+        },
+        {
+          "word": "luck",
+          "ipa": "lʌk",
+          "pos": "middle",
+          "sym": "ʌ"
+        },
+        {
+          "word": "lock",
+          "ipa": "lɑk",
+          "pos": "middle",
+          "sym": "ɑ"
+        },
+        {
+          "word": "duck",
+          "ipa": "dʌk",
+          "pos": "middle",
+          "sym": "ʌ"
+        },
+        {
+          "word": "dock",
+          "ipa": "dɑk",
+          "pos": "middle",
+          "sym": "ɑ"
+        },
+        {
+          "word": "cup",
+          "ipa": "kʌp",
+          "pos": "middle",
+          "sym": "ʌ"
+        },
+        {
+          "word": "cop",
+          "ipa": "kɑp",
+          "pos": "middle",
+          "sym": "ɑ"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "hut",
+          "targetIpa": "hʌt",
+          "contrast": "hot",
+          "contrastIpa": "hɑt"
+        },
+        {
+          "target": "nut",
+          "targetIpa": "nʌt",
+          "contrast": "not",
+          "contrastIpa": "nɑt"
+        },
+        {
+          "target": "duck",
+          "targetIpa": "dʌk",
+          "contrast": "dock",
+          "contrastIpa": "dɑk"
+        }
+      ]
+    },
+    "ɪ·i": {
+      "kind": "vowel",
+      "label": "ɪ·i",
+      "mode": "contrast",
+      "group": [
+        "ɪ",
+        "i"
+      ],
+      "hangulHint": "짧고 힘 뺀 ɪ / 길고 팽팽한 i",
+      "card": {
+        "how": [
+          "ɪ는 힘을 빼고 '이'와 '에' 사이를 짧게.",
+          "i는 입꼬리를 당기고 '이-'를 길게.",
+          "길이와 힘, 두 가지 차이를 함께 만들어요."
+        ],
+        "koreanTrap": "한국어 '이' 하나로 둘 다 내면 ship과 sheep이 같게 들려요.",
+        "tip": "sit-seat을 번갈아 말하며 seat을 두 배 길게 늘여요."
+      },
+      "words": [
+        {
+          "word": "sit",
+          "ipa": "sɪt",
+          "pos": "middle",
+          "sym": "ɪ"
+        },
+        {
+          "word": "seat",
+          "ipa": "sit",
+          "pos": "middle",
+          "sym": "i"
+        },
+        {
+          "word": "live",
+          "ipa": "lɪv",
+          "pos": "middle",
+          "sym": "ɪ"
+        },
+        {
+          "word": "leave",
+          "ipa": "liv",
+          "pos": "middle",
+          "sym": "i"
+        },
+        {
+          "word": "fill",
+          "ipa": "fɪl",
+          "pos": "middle",
+          "sym": "ɪ"
+        },
+        {
+          "word": "feel",
+          "ipa": "fil",
+          "pos": "middle",
+          "sym": "i"
+        },
+        {
+          "word": "hit",
+          "ipa": "hɪt",
+          "pos": "middle",
+          "sym": "ɪ"
+        },
+        {
+          "word": "heat",
+          "ipa": "hit",
+          "pos": "middle",
+          "sym": "i"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "ship",
+          "targetIpa": "ʃɪp",
+          "contrast": "sheep",
+          "contrastIpa": "ʃip"
+        },
+        {
+          "target": "fit",
+          "targetIpa": "fɪt",
+          "contrast": "feet",
+          "contrastIpa": "fit"
+        },
+        {
+          "target": "chip",
+          "targetIpa": "tʃɪp",
+          "contrast": "cheap",
+          "contrastIpa": "tʃip"
+        }
+      ]
+    },
+    "약점": {
+      "kind": "consonant",
+      "label": "약점 자동",
+      "mode": "auto",
+      "group": [
+        "r",
+        "l"
+      ],
+      "hangulHint": "지금까지 가장 자주 틀린 자음",
+      "card": {
+        "how": [
+          "오류 기록에서 가장 자주 틀린 자음을 골라 다시 연습해요.",
+          "각 소리 카드의 입 모양을 먼저 떠올리고 시작해요.",
+          "천천히 정확하게, 그다음 보통 속도로."
+        ],
+        "koreanTrap": "틀리는 소리는 대부분 한국어에 가까운 소리로 바뀌어요. 피드백 화면의 '이렇게 들렸어요'를 기억해요.",
+        "tip": "기록이 없으면 가장 흔한 약점인 r·l로 연습해요."
+      },
+      "words": [],
+      "minimalPairs": [],
+      "fallback": [
+        "r",
+        "l"
+      ],
+      "maxSounds": 3,
+      "wordsPerSound": 3
+    },
+    "점검·자음": {
+      "kind": "consonant",
+      "label": "자음 점검",
+      "mode": "check",
+      "group": [
+        "s",
+        "ʃ",
+        "f",
+        "l",
+        "w",
+        "j",
+        "r",
+        "θ",
+        "ð",
+        "z",
+        "ʒ",
+        "v"
+      ],
+      "hangulHint": "자음 12개를 한 단어씩 점검",
+      "card": {
+        "how": [
+          "자음 12개를 한 단어씩 녹음해요.",
+          "재훈련 없이 한 번에 쭉 진행해요.",
+          "결과는 소리별 '안정' 여부로 기록돼요."
+        ],
+        "koreanTrap": "긴장하면 한국어 소리로 돌아가기 쉬워요. 단어마다 입 모양을 한 번 떠올리고 말해요.",
+        "tip": "결과가 '안정'이 아닌 소리는 2단계에서도 계속 연습해요."
+      },
+      "words": [
+        {
+          "word": "sit",
+          "ipa": "sɪt",
+          "pos": "start",
+          "sym": "s"
+        },
+        {
+          "word": "she",
+          "ipa": "ʃi",
+          "pos": "start",
+          "sym": "ʃ"
+        },
+        {
+          "word": "fine",
+          "ipa": "faɪn",
+          "pos": "start",
+          "sym": "f"
+        },
+        {
+          "word": "light",
+          "ipa": "laɪt",
+          "pos": "start",
+          "sym": "l"
+        },
+        {
+          "word": "would",
+          "ipa": "wʊd",
+          "pos": "start",
+          "sym": "w"
+        },
+        {
+          "word": "year",
+          "ipa": "jɪr",
+          "pos": "start",
+          "sym": "j"
+        },
+        {
+          "word": "right",
+          "ipa": "raɪt",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "think",
+          "ipa": "θɪŋk",
+          "pos": "start",
+          "sym": "θ"
+        },
+        {
+          "word": "they",
+          "ipa": "ðeɪ",
+          "pos": "start",
+          "sym": "ð"
+        },
+        {
+          "word": "zoo",
+          "ipa": "zu",
+          "pos": "start",
+          "sym": "z"
+        },
+        {
+          "word": "usually",
+          "ipa": "ˈjuʒuəli",
+          "pos": "middle",
+          "sym": "ʒ"
+        },
+        {
+          "word": "very",
+          "ipa": "ˈvɛri",
+          "pos": "start",
+          "sym": "v"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "light",
+          "targetIpa": "laɪt",
+          "contrast": "right",
+          "contrastIpa": "raɪt"
+        },
+        {
+          "target": "think",
+          "targetIpa": "θɪŋk",
+          "contrast": "sink",
+          "contrastIpa": "sɪŋk"
+        },
+        {
+          "target": "vest",
+          "targetIpa": "vɛst",
+          "contrast": "best",
+          "contrastIpa": "bɛst"
+        }
+      ]
+    },
+    "점검·모음": {
+      "kind": "vowel",
+      "label": "모음 점검",
+      "mode": "check",
+      "group": [
+        "ɪ",
+        "ʊ",
+        "æ",
+        "ʌ",
+        "ɚ"
+      ],
+      "hangulHint": "핵심 모음 대립 5쌍 점검",
+      "card": {
+        "how": [
+          "대립 5쌍(ɪ·i, ʊ·u, æ·ɛ, ʌ·ɑ, ɚ·ʌ)에서 더 어려운 쪽 모음을 한 단어씩 녹음해요.",
+          "재훈련 없이 한 번에 진행해요.",
+          "결과는 소리별 '안정' 여부로 기록돼요."
+        ],
+        "koreanTrap": "짧은 모음을 한국어 '이·우·애·아'로 내면 짝 소리로 들려요.",
+        "tip": "결과가 '안정'이 아닌 모음은 연습 화면에서 다시 연습해요."
+      },
+      "words": [
+        {
+          "word": "ship",
+          "ipa": "ʃɪp",
+          "pos": "middle",
+          "sym": "ɪ"
+        },
+        {
+          "word": "full",
+          "ipa": "fʊl",
+          "pos": "middle",
+          "sym": "ʊ"
+        },
+        {
+          "word": "bad",
+          "ipa": "bæd",
+          "pos": "middle",
+          "sym": "æ"
+        },
+        {
+          "word": "cut",
+          "ipa": "kʌt",
+          "pos": "middle",
+          "sym": "ʌ"
+        },
+        {
+          "word": "bird",
+          "ipa": "bɝd",
+          "pos": "middle",
+          "sym": "ɚ"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "ship",
+          "targetIpa": "ʃɪp",
+          "contrast": "sheep",
+          "contrastIpa": "ʃip"
+        },
+        {
+          "target": "full",
+          "targetIpa": "fʊl",
+          "contrast": "fool",
+          "contrastIpa": "ful"
+        },
+        {
+          "target": "bird",
+          "targetIpa": "bɝd",
+          "contrast": "bud",
+          "contrastIpa": "bʌd"
+        }
+      ]
+    },
+    "r+": {
+      "kind": "consonant",
+      "label": "r",
+      "mode": "review",
+      "group": [
+        "r"
+      ],
+      "hangulHint": "혀가 어디에도 닿지 않는 '(우)ㄹ'",
+      "card": {
+        "how": [
+          "혀끝을 살짝 말아 올리거나 혀 몸통을 뒤로 모아요. 어디에도 닿지 않아요.",
+          "입술을 살짝 둥글게 내밀어요.",
+          "목이 울려요."
+        ],
+        "koreanTrap": "혀끝이 잇몸을 치면 l이나 한국어 'ㄹ'이 돼요. right가 light로 들려요.",
+        "tip": "시작 전에 작게 '(우)' 입모양을 만들고 혀를 띄운 채 소리를 내요."
+      },
+      "words": [
+        {
+          "word": "right",
+          "ipa": "raɪt",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "red",
+          "ipa": "rɛd",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "run",
+          "ipa": "rʌn",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "rabbit",
+          "ipa": "ˈræbɪt",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "very",
+          "ipa": "ˈvɛri",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "sorry",
+          "ipa": "ˈsɑri",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "around",
+          "ipa": "əˈraʊnd",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "car",
+          "ipa": "kɑr",
+          "pos": "end",
+          "sym": "r"
+        },
+        {
+          "word": "road",
+          "ipa": "roʊd",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "room",
+          "ipa": "rum",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "really",
+          "ipa": "ˈrili",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "rice",
+          "ipa": "raɪs",
+          "pos": "start",
+          "sym": "r"
+        },
+        {
+          "word": "carry",
+          "ipa": "ˈkæri",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "story",
+          "ipa": "ˈstɔri",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "tomorrow",
+          "ipa": "təˈmɑroʊ",
+          "pos": "middle",
+          "sym": "r"
+        },
+        {
+          "word": "more",
+          "ipa": "mɔr",
+          "pos": "end",
+          "sym": "r"
+        }
+      ],
+      "minimalPairs": [
+        {
+          "target": "rice",
+          "targetIpa": "raɪs",
+          "contrast": "lice",
+          "contrastIpa": "laɪs"
+        },
+        {
+          "target": "pray",
+          "targetIpa": "preɪ",
+          "contrast": "play",
+          "contrastIpa": "pleɪ"
+        },
+        {
+          "target": "crowd",
+          "targetIpa": "kraʊd",
+          "contrast": "cloud",
+          "contrastIpa": "klaʊd"
+        }
+      ]
+    }
+  },
+  "errorSounds": {
+    "p": {
+      "place": "bilabial",
+      "manner": "stop",
+      "voiced": false,
+      "tongue": "혀는 아래, 두 입술이 붙었다 터짐",
+      "lips": "closed"
+    },
+    "t": {
+      "place": "alveolar",
+      "manner": "stop",
+      "voiced": false,
+      "tongue": "혀끝이 윗잇몸에 붙었다 터짐",
+      "lips": "neutral"
+    },
+    "d": {
+      "place": "alveolar",
+      "manner": "stop",
+      "voiced": true,
+      "tongue": "혀끝이 윗잇몸에 붙었다 터짐",
+      "lips": "neutral"
+    },
+    "dʒ": {
+      "place": "postalveolar",
+      "manner": "affricate",
+      "voiced": true,
+      "tongue": "혀 앞쪽이 잇몸 뒤에 붙었다 마찰",
+      "lips": "slightly_rounded"
+    },
+    "b": {
+      "place": "bilabial",
+      "manner": "stop",
+      "voiced": true,
+      "tongue": "혀는 아래, 두 입술이 붙었다 터짐",
+      "lips": "closed"
+    },
+    "∅": {
+      "note": "소리 없음: 목표 자음 자리를 점선으로 표시"
+    },
+    "u": {
+      "height": "high",
+      "backness": "back",
+      "tense": true,
+      "lips": "rounded"
+    },
+    "oʊ": {
+      "height": "mid",
+      "backness": "back",
+      "tense": true,
+      "lips": "rounded"
+    },
+    "full": {
+      "note": "글자대로 읽은 강한 모음: 그림 대신 강세 막대 비교"
+    }
+  },
+  "linkingTypes": {
+    "C+V": {
+      "label": "자음+모음 연결",
+      "how": "앞 단어의 끝 자음을 뒤 단어의 첫 모음에 붙여서 한 단어처럼 읽어요.",
+      "example": "live‿in → li-vin"
+    },
+    "V+V(w)": {
+      "label": "모음+모음 (w 끼움)",
+      "how": "앞 단어가 u, oʊ, aʊ로 끝나고 뒤가 모음이면 사이에 가벼운 w를 넣어 이어요.",
+      "example": "go‿out → go-(w)out"
+    },
+    "V+V(y)": {
+      "label": "모음+모음 (y 끼움)",
+      "how": "앞 단어가 i, eɪ, aɪ, ɔɪ로 끝나고 뒤가 모음이면 사이에 가벼운 y를 넣어 이어요.",
+      "example": "today‿is → toda-(y)is"
+    },
+    "C+C": {
+      "label": "같은 자음 이어짐",
+      "how": "앞 단어 끝 자음과 뒤 단어 첫 자음이 같으면 두 번 내지 않고 한 번만, 조금 길게 이어요.",
+      "example": "bus‿stop → bu-sstop"
+    }
+  },
+  "feedback": {
+    "s>ʃ": {
+      "target": "s",
+      "actual": "ʃ",
+      "type": "substitution",
+      "diagnosis": "s가 '쉬'(ʃ)로 들렸어요.",
+      "cause": "'시'를 한국어처럼 읽어 혀가 뒤로 밀렸어요.",
+      "fix": "혀끝을 윗잇몸 바로 뒤로 당기고 입꼬리를 옆으로 당겨 '쓰-'부터 내요.",
+      "diagram": {
+        "target": "s",
+        "error": "ʃ"
+      },
+      "minimalPairs": [
+        {
+          "target": "sip",
+          "targetIpa": "sɪp",
+          "contrast": "ship",
+          "contrastIpa": "ʃɪp"
+        },
+        {
+          "target": "sea",
+          "targetIpa": "si",
+          "contrast": "she",
+          "contrastIpa": "ʃi"
+        },
+        {
+          "target": "seat",
+          "targetIpa": "sit",
+          "contrast": "sheet",
+          "contrastIpa": "ʃit"
+        }
+      ]
+    },
+    "ʃ>s": {
+      "target": "ʃ",
+      "actual": "s",
+      "type": "substitution",
+      "diagnosis": "ʃ가 s처럼 얇게 들렸어요.",
+      "cause": "입술을 내밀지 않고 혀가 앞에 있어요.",
+      "fix": "입술을 앞으로 둥글게 내밀고 혀를 조금 뒤로 빼서 '쉬-'.",
+      "diagram": {
+        "target": "ʃ",
+        "error": "s"
+      },
+      "minimalPairs": [
+        {
+          "target": "she",
+          "targetIpa": "ʃi",
+          "contrast": "sea",
+          "contrastIpa": "si"
+        },
+        {
+          "target": "shoe",
+          "targetIpa": "ʃu",
+          "contrast": "sue",
+          "contrastIpa": "su"
+        },
+        {
+          "target": "shell",
+          "targetIpa": "ʃɛl",
+          "contrast": "sell",
+          "contrastIpa": "sɛl"
+        }
+      ]
+    },
+    "f>p": {
+      "target": "f",
+      "actual": "p",
+      "type": "substitution",
+      "diagnosis": "f가 p로 들렸어요.",
+      "cause": "두 입술이 붙었다 터졌어요.",
+      "fix": "윗니를 아랫입술에 올리고 바람을 'ffff-' 길게 이어요.",
+      "diagram": {
+        "target": "f",
+        "error": "p"
+      },
+      "minimalPairs": [
+        {
+          "target": "fan",
+          "targetIpa": "fæn",
+          "contrast": "pan",
+          "contrastIpa": "pæn"
+        },
+        {
+          "target": "fine",
+          "targetIpa": "faɪn",
+          "contrast": "pine",
+          "contrastIpa": "paɪn"
+        },
+        {
+          "target": "coffee",
+          "targetIpa": "ˈkɔfi",
+          "contrast": "copy",
+          "contrastIpa": "ˈkɑpi"
+        }
+      ]
+    },
+    "l>r": {
+      "target": "l",
+      "actual": "r",
+      "type": "substitution",
+      "diagnosis": "l이 r처럼 들렸어요.",
+      "cause": "혀끝이 잇몸에 붙지 않았어요.",
+      "fix": "혀끝을 윗잇몸에 꾹 붙인 채 소리를 시작하고, 다 낸 뒤에 떼요.",
+      "diagram": {
+        "target": "l",
+        "error": "r"
+      },
+      "minimalPairs": [
+        {
+          "target": "light",
+          "targetIpa": "laɪt",
+          "contrast": "right",
+          "contrastIpa": "raɪt"
+        },
+        {
+          "target": "lead",
+          "targetIpa": "lid",
+          "contrast": "read",
+          "contrastIpa": "rid"
+        },
+        {
+          "target": "collect",
+          "targetIpa": "kəˈlɛkt",
+          "contrast": "correct",
+          "contrastIpa": "kəˈrɛkt"
+        }
+      ]
+    },
+    "r>l": {
+      "target": "r",
+      "actual": "l",
+      "type": "substitution",
+      "diagnosis": "r이 l처럼 들렸어요.",
+      "cause": "혀끝이 잇몸에 닿았어요.",
+      "fix": "입술을 살짝 내밀고 혀끝을 띄운 채 '(우)r'로 시작해요.",
+      "diagram": {
+        "target": "r",
+        "error": "l"
+      },
+      "minimalPairs": [
+        {
+          "target": "right",
+          "targetIpa": "raɪt",
+          "contrast": "light",
+          "contrastIpa": "laɪt"
+        },
+        {
+          "target": "rock",
+          "targetIpa": "rɑk",
+          "contrast": "lock",
+          "contrastIpa": "lɑk"
+        },
+        {
+          "target": "road",
+          "targetIpa": "roʊd",
+          "contrast": "load",
+          "contrastIpa": "loʊd"
+        }
+      ]
+    },
+    "w>∅": {
+      "target": "w",
+      "actual": "∅",
+      "type": "deletion",
+      "diagnosis": "w가 빠졌어요.",
+      "cause": "'우' 앞의 w를 한국어처럼 생략했어요.",
+      "fix": "입술을 작게 꽉 모았다가 풀면서 모음으로 넘어가요.",
+      "diagram": {
+        "target": "w",
+        "error": "∅"
+      },
+      "minimalPairs": [
+        {
+          "target": "wine",
+          "targetIpa": "waɪn",
+          "contrast": "vine",
+          "contrastIpa": "vaɪn"
+        },
+        {
+          "target": "west",
+          "targetIpa": "wɛst",
+          "contrast": "vest",
+          "contrastIpa": "vɛst"
+        },
+        {
+          "target": "wet",
+          "targetIpa": "wɛt",
+          "contrast": "vet",
+          "contrastIpa": "vɛt"
+        }
+      ]
+    },
+    "w>v": {
+      "target": "w",
+      "actual": "v",
+      "type": "substitution",
+      "diagnosis": "w가 v로 들렸어요.",
+      "cause": "윗니가 아랫입술에 닿았어요.",
+      "fix": "이는 쓰지 말고 두 입술만 둥글게 모았다 풀어요.",
+      "diagram": {
+        "target": "w",
+        "error": "v"
+      },
+      "minimalPairs": [
+        {
+          "target": "wine",
+          "targetIpa": "waɪn",
+          "contrast": "vine",
+          "contrastIpa": "vaɪn"
+        },
+        {
+          "target": "west",
+          "targetIpa": "wɛst",
+          "contrast": "vest",
+          "contrastIpa": "vɛst"
+        },
+        {
+          "target": "wet",
+          "targetIpa": "wɛt",
+          "contrast": "vet",
+          "contrastIpa": "vɛt"
+        }
+      ]
+    },
+    "j>∅": {
+      "target": "j",
+      "actual": "∅",
+      "type": "deletion",
+      "diagnosis": "y가 빠졌어요.",
+      "cause": "'이' 앞의 y를 생략했어요(year → ear).",
+      "fix": "혀 가운데를 더 높이 올려 'y'를 먼저 만들고 모음으로 미끄러져요.",
+      "diagram": {
+        "target": "j",
+        "error": "∅"
+      },
+      "minimalPairs": [
+        {
+          "target": "year",
+          "targetIpa": "jɪr",
+          "contrast": "ear",
+          "contrastIpa": "ɪr"
+        },
+        {
+          "target": "yeast",
+          "targetIpa": "jist",
+          "contrast": "east",
+          "contrastIpa": "ist"
+        },
+        {
+          "target": "yale",
+          "targetIpa": "jeɪl",
+          "contrast": "ale",
+          "contrastIpa": "eɪl"
+        }
+      ]
+    },
+    "θ>s": {
+      "target": "θ",
+      "actual": "s",
+      "type": "substitution",
+      "diagnosis": "θ가 s로 들렸어요.",
+      "cause": "혀가 이 뒤로 들어갔어요.",
+      "fix": "혀끝을 윗니 끝에 살짝 대고 그 틈으로 바람을 내요. 거울로 혀끝이 보이게.",
+      "diagram": {
+        "target": "θ",
+        "error": "s"
+      },
+      "minimalPairs": [
+        {
+          "target": "think",
+          "targetIpa": "θɪŋk",
+          "contrast": "sink",
+          "contrastIpa": "sɪŋk"
+        },
+        {
+          "target": "thick",
+          "targetIpa": "θɪk",
+          "contrast": "sick",
+          "contrastIpa": "sɪk"
+        },
+        {
+          "target": "mouth",
+          "targetIpa": "maʊθ",
+          "contrast": "mouse",
+          "contrastIpa": "maʊs"
+        }
+      ]
+    },
+    "θ>t": {
+      "target": "θ",
+      "actual": "t",
+      "type": "substitution",
+      "diagnosis": "θ가 t로 들렸어요.",
+      "cause": "혀가 잇몸을 치고 터졌어요.",
+      "fix": "혀를 이에 댄 채 터뜨리지 말고 바람만 길게 내요.",
+      "diagram": {
+        "target": "θ",
+        "error": "t"
+      },
+      "minimalPairs": [
+        {
+          "target": "think",
+          "targetIpa": "θɪŋk",
+          "contrast": "sink",
+          "contrastIpa": "sɪŋk"
+        },
+        {
+          "target": "thick",
+          "targetIpa": "θɪk",
+          "contrast": "sick",
+          "contrastIpa": "sɪk"
+        },
+        {
+          "target": "mouth",
+          "targetIpa": "maʊθ",
+          "contrast": "mouse",
+          "contrastIpa": "maʊs"
+        }
+      ]
+    },
+    "ð>d": {
+      "target": "ð",
+      "actual": "d",
+      "type": "substitution",
+      "diagnosis": "ð가 d로 들렸어요.",
+      "cause": "혀가 잇몸에 붙었다 터졌어요.",
+      "fix": "혀끝을 윗니 끝에 대고 목을 울리며 '으-' 떨림부터 내요.",
+      "diagram": {
+        "target": "ð",
+        "error": "d"
+      },
+      "minimalPairs": [
+        {
+          "target": "they",
+          "targetIpa": "ðeɪ",
+          "contrast": "day",
+          "contrastIpa": "deɪ"
+        },
+        {
+          "target": "then",
+          "targetIpa": "ðɛn",
+          "contrast": "den",
+          "contrastIpa": "dɛn"
+        },
+        {
+          "target": "though",
+          "targetIpa": "ðoʊ",
+          "contrast": "dough",
+          "contrastIpa": "doʊ"
+        }
+      ]
+    },
+    "ð>z": {
+      "target": "ð",
+      "actual": "z",
+      "type": "substitution",
+      "diagnosis": "ð가 z로 들렸어요.",
+      "cause": "혀가 이 뒤로 들어갔어요.",
+      "fix": "혀끝을 이 사이로 조금 내밀고 목을 울려요.",
+      "diagram": {
+        "target": "ð",
+        "error": "z"
+      },
+      "minimalPairs": [
+        {
+          "target": "they",
+          "targetIpa": "ðeɪ",
+          "contrast": "day",
+          "contrastIpa": "deɪ"
+        },
+        {
+          "target": "then",
+          "targetIpa": "ðɛn",
+          "contrast": "den",
+          "contrastIpa": "dɛn"
+        },
+        {
+          "target": "though",
+          "targetIpa": "ðoʊ",
+          "contrast": "dough",
+          "contrastIpa": "doʊ"
+        }
+      ]
+    },
+    "z>dʒ": {
+      "target": "z",
+      "actual": "dʒ",
+      "type": "substitution",
+      "diagnosis": "z가 'ㅈ'(dʒ)으로 들렸어요.",
+      "cause": "혀가 잇몸에 붙었다 터졌어요.",
+      "fix": "혀를 붙이지 말고 '쓰-' 자리에서 목만 켜서 '즈-'.",
+      "diagram": {
+        "target": "z",
+        "error": "dʒ"
+      },
+      "minimalPairs": [
+        {
+          "target": "zip",
+          "targetIpa": "zɪp",
+          "contrast": "sip",
+          "contrastIpa": "sɪp"
+        },
+        {
+          "target": "rise",
+          "targetIpa": "raɪz",
+          "contrast": "rice",
+          "contrastIpa": "raɪs"
+        },
+        {
+          "target": "zest",
+          "targetIpa": "zɛst",
+          "contrast": "jest",
+          "contrastIpa": "dʒɛst"
+        }
+      ]
+    },
+    "z>s": {
+      "target": "z",
+      "actual": "s",
+      "type": "devoicing",
+      "diagnosis": "z가 s로 들렸어요(목 울림 없음).",
+      "cause": "단어 끝에서 목 울림이 꺼졌어요.",
+      "fix": "목에 손을 대고 끝까지 떨림이 느껴지게 '즈-'.",
+      "diagram": {
+        "target": "z",
+        "error": "s"
+      },
+      "minimalPairs": [
+        {
+          "target": "zip",
+          "targetIpa": "zɪp",
+          "contrast": "sip",
+          "contrastIpa": "sɪp"
+        },
+        {
+          "target": "rise",
+          "targetIpa": "raɪz",
+          "contrast": "rice",
+          "contrastIpa": "raɪs"
+        },
+        {
+          "target": "zest",
+          "targetIpa": "zɛst",
+          "contrast": "jest",
+          "contrastIpa": "dʒɛst"
+        }
+      ]
+    },
+    "ɪ>i": {
+      "target": "ɪ",
+      "actual": "i",
+      "type": "substitution",
+      "diagnosis": "ɪ가 길고 팽팽한 '이'(i)로 들렸어요.",
+      "cause": "혀를 너무 높이고 입꼬리를 당겼어요.",
+      "fix": "힘을 빼고 혀를 조금 낮춰 '이'와 '에' 사이를 짧게.",
+      "diagram": {
+        "target": "ɪ",
+        "error": "i"
+      },
+      "minimalPairs": [
+        {
+          "target": "ship",
+          "targetIpa": "ʃɪp",
+          "contrast": "sheep",
+          "contrastIpa": "ʃip"
+        },
+        {
+          "target": "live",
+          "targetIpa": "lɪv",
+          "contrast": "leave",
+          "contrastIpa": "liv"
+        },
+        {
+          "target": "sit",
+          "targetIpa": "sɪt",
+          "contrast": "seat",
+          "contrastIpa": "sit"
+        }
+      ]
+    },
+    "ʊ>u": {
+      "target": "ʊ",
+      "actual": "u",
+      "type": "substitution",
+      "diagnosis": "ʊ가 긴 '우'(u)로 들렸어요.",
+      "cause": "입술을 너무 내밀고 길게 냈어요.",
+      "fix": "입술 힘을 빼고 '우'와 '으' 사이를 짧게.",
+      "diagram": {
+        "target": "ʊ",
+        "error": "u"
+      },
+      "minimalPairs": [
+        {
+          "target": "full",
+          "targetIpa": "fʊl",
+          "contrast": "fool",
+          "contrastIpa": "ful"
+        },
+        {
+          "target": "pull",
+          "targetIpa": "pʊl",
+          "contrast": "pool",
+          "contrastIpa": "pul"
+        },
+        {
+          "target": "look",
+          "targetIpa": "lʊk",
+          "contrast": "Luke",
+          "contrastIpa": "luk"
+        }
+      ]
+    },
+    "ʌ>ɑ": {
+      "target": "ʌ",
+      "actual": "ɑ",
+      "type": "substitution",
+      "diagnosis": "ʌ가 '아'(ɑ)로 들렸어요.",
+      "cause": "입을 너무 크게 벌렸어요.",
+      "fix": "입을 조금만 벌리고 짧게 '어!'.",
+      "diagram": {
+        "target": "ʌ",
+        "error": "ɑ"
+      },
+      "minimalPairs": [
+        {
+          "target": "cut",
+          "targetIpa": "kʌt",
+          "contrast": "cot",
+          "contrastIpa": "kɑt"
+        },
+        {
+          "target": "luck",
+          "targetIpa": "lʌk",
+          "contrast": "lock",
+          "contrastIpa": "lɑk"
+        },
+        {
+          "target": "hut",
+          "targetIpa": "hʌt",
+          "contrast": "hot",
+          "contrastIpa": "hɑt"
+        }
+      ]
+    },
+    "æ>ɛ": {
+      "target": "æ",
+      "actual": "ɛ",
+      "type": "substitution",
+      "diagnosis": "æ가 '에'(ɛ)로 들렸어요.",
+      "cause": "턱을 충분히 내리지 않았어요.",
+      "fix": "손가락 두 개 들어갈 만큼 턱을 내리고 '애-'.",
+      "diagram": {
+        "target": "æ",
+        "error": "ɛ"
+      },
+      "minimalPairs": [
+        {
+          "target": "bad",
+          "targetIpa": "bæd",
+          "contrast": "bed",
+          "contrastIpa": "bɛd"
+        },
+        {
+          "target": "man",
+          "targetIpa": "mæn",
+          "contrast": "men",
+          "contrastIpa": "mɛn"
+        },
+        {
+          "target": "sad",
+          "targetIpa": "sæd",
+          "contrast": "said",
+          "contrastIpa": "sɛd"
+        }
+      ]
+    },
+    "ə>full": {
+      "target": "ə",
+      "actual": "full",
+      "type": "reduction",
+      "diagnosis": "약한 소리를 글자대로 또렷하게 읽었어요.",
+      "cause": "강세 없는 음절에도 힘을 줬어요.",
+      "fix": "강세 음절만 크게, 나머지는 '어'로 짧게 삼켜요.",
+      "diagram": {
+        "target": "ə",
+        "error": "full"
+      },
+      "minimalPairs": [
+        {
+          "target": "to",
+          "targetIpa": "tə",
+          "contrast": "two",
+          "contrastIpa": "tu"
+        },
+        {
+          "target": "for",
+          "targetIpa": "fɚ",
+          "contrast": "four",
+          "contrastIpa": "fɔr"
+        },
+        {
+          "target": "can",
+          "targetIpa": "kən",
+          "contrast": "can't",
+          "contrastIpa": "kænt"
+        }
+      ]
+    },
+    "ʒ>dʒ": {
+      "target": "ʒ",
+      "actual": "dʒ",
+      "type": "substitution",
+      "diagnosis": "ʒ가 'ㅈ'(dʒ)으로 들렸어요.",
+      "cause": "혀가 잇몸 뒤에 붙었다 터졌어요.",
+      "fix": "혀를 붙이지 말고 '쉬-' 자리에서 목만 켜서 '쥐-'를 길게.",
+      "diagram": {
+        "target": "ʒ",
+        "error": "dʒ"
+      },
+      "minimalPairs": [
+        {
+          "target": "lesion",
+          "targetIpa": "ˈliʒən",
+          "contrast": "legion",
+          "contrastIpa": "ˈlidʒən"
+        },
+        {
+          "target": "version",
+          "targetIpa": "ˈvɝʒən",
+          "contrast": "virgin",
+          "contrastIpa": "ˈvɝdʒən"
+        },
+        {
+          "target": "Persian",
+          "targetIpa": "ˈpɝʒən",
+          "contrast": "person",
+          "contrastIpa": "ˈpɝsən"
+        }
+      ]
+    },
+    "ʒ>ʃ": {
+      "target": "ʒ",
+      "actual": "ʃ",
+      "type": "devoicing",
+      "diagnosis": "ʒ가 '쉬'(ʃ)로 들렸어요(목 울림 없음).",
+      "cause": "목 울림이 꺼졌어요.",
+      "fix": "목에 손을 대고 떨림이 느껴지게 '쥐-'.",
+      "diagram": {
+        "target": "ʒ",
+        "error": "ʃ"
+      },
+      "minimalPairs": [
+        {
+          "target": "lesion",
+          "targetIpa": "ˈliʒən",
+          "contrast": "legion",
+          "contrastIpa": "ˈlidʒən"
+        },
+        {
+          "target": "version",
+          "targetIpa": "ˈvɝʒən",
+          "contrast": "virgin",
+          "contrastIpa": "ˈvɝdʒən"
+        },
+        {
+          "target": "Persian",
+          "targetIpa": "ˈpɝʒən",
+          "contrast": "person",
+          "contrastIpa": "ˈpɝsən"
+        }
+      ]
+    },
+    "v>b": {
+      "target": "v",
+      "actual": "b",
+      "type": "substitution",
+      "diagnosis": "v가 b로 들렸어요.",
+      "cause": "두 입술이 붙었다 터졌어요.",
+      "fix": "윗니를 아랫입술에 올리고 목을 켜서 'vvvv-' 길게 이어요.",
+      "diagram": {
+        "target": "v",
+        "error": "b"
+      },
+      "minimalPairs": [
+        {
+          "target": "vest",
+          "targetIpa": "vɛst",
+          "contrast": "best",
+          "contrastIpa": "bɛst"
+        },
+        {
+          "target": "very",
+          "targetIpa": "ˈvɛri",
+          "contrast": "berry",
+          "contrastIpa": "ˈbɛri"
+        },
+        {
+          "target": "van",
+          "targetIpa": "væn",
+          "contrast": "ban",
+          "contrastIpa": "bæn"
+        }
+      ]
+    },
+    "v>f": {
+      "target": "v",
+      "actual": "f",
+      "type": "devoicing",
+      "diagnosis": "v가 f로 들렸어요(목 울림 없음).",
+      "cause": "목 울림이 꺼졌어요. 단어 끝에서 자주 생겨요.",
+      "fix": "아랫입술이 간지러울 만큼 떨림을 끝까지 유지해요.",
+      "diagram": {
+        "target": "v",
+        "error": "f"
+      },
+      "minimalPairs": [
+        {
+          "target": "vest",
+          "targetIpa": "vɛst",
+          "contrast": "best",
+          "contrastIpa": "bɛst"
+        },
+        {
+          "target": "very",
+          "targetIpa": "ˈvɛri",
+          "contrast": "berry",
+          "contrastIpa": "ˈbɛri"
+        },
+        {
+          "target": "van",
+          "targetIpa": "væn",
+          "contrast": "ban",
+          "contrastIpa": "bæn"
+        }
+      ]
+    },
+    "ɚ>ə": {
+      "target": "ɚ",
+      "actual": "ə",
+      "type": "substitution",
+      "diagnosis": "ɚ에서 r 색깔이 빠져 '어'(ə)로 들렸어요.",
+      "cause": "혀를 뒤로 모으지 않았어요.",
+      "fix": "처음부터 혀를 뒤로 모으고 입술을 조금 둥글게 해서 '얼-'.",
+      "diagram": {
+        "target": "ɚ",
+        "error": "ə"
+      },
+      "minimalPairs": [
+        {
+          "target": "bird",
+          "targetIpa": "bɝd",
+          "contrast": "bud",
+          "contrastIpa": "bʌd"
+        },
+        {
+          "target": "hurt",
+          "targetIpa": "hɝt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "first",
+          "targetIpa": "fɝst",
+          "contrast": "fast",
+          "contrastIpa": "fæst"
+        }
+      ]
+    },
+    "ɚ>ʌ": {
+      "target": "ɚ",
+      "actual": "ʌ",
+      "type": "substitution",
+      "diagnosis": "ɚ가 짧은 '어'(ʌ)로 들렸어요.",
+      "cause": "r 없이 '어'만 냈어요.",
+      "fix": "bird는 '버드'가 아니라 혀를 모은 채 'bɚ-d'로 길게.",
+      "diagram": {
+        "target": "ɚ",
+        "error": "ʌ"
+      },
+      "minimalPairs": [
+        {
+          "target": "bird",
+          "targetIpa": "bɝd",
+          "contrast": "bud",
+          "contrastIpa": "bʌd"
+        },
+        {
+          "target": "hurt",
+          "targetIpa": "hɝt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "first",
+          "targetIpa": "fɝst",
+          "contrast": "fast",
+          "contrastIpa": "fæst"
+        }
+      ]
+    },
+    "i>ɪ": {
+      "target": "i",
+      "actual": "ɪ",
+      "type": "substitution",
+      "diagnosis": "i가 짧은 ɪ로 들렸어요.",
+      "cause": "너무 짧고 힘없이 끊었어요.",
+      "fix": "입꼬리를 당기고 '이-'를 두 배 길게.",
+      "diagram": {
+        "target": "i",
+        "error": "ɪ"
+      },
+      "minimalPairs": [
+        {
+          "target": "sheep",
+          "targetIpa": "ʃip",
+          "contrast": "ship",
+          "contrastIpa": "ʃɪp"
+        },
+        {
+          "target": "leave",
+          "targetIpa": "liv",
+          "contrast": "live",
+          "contrastIpa": "lɪv"
+        },
+        {
+          "target": "seat",
+          "targetIpa": "sit",
+          "contrast": "sit",
+          "contrastIpa": "sɪt"
+        }
+      ]
+    },
+    "ɛ>æ": {
+      "target": "ɛ",
+      "actual": "æ",
+      "type": "substitution",
+      "diagnosis": "ɛ가 æ로 들렸어요.",
+      "cause": "턱을 너무 많이 내렸어요.",
+      "fix": "턱은 손가락 한 개만큼, 한국어 '에'로.",
+      "diagram": {
+        "target": "ɛ",
+        "error": "æ"
+      },
+      "minimalPairs": [
+        {
+          "target": "bed",
+          "targetIpa": "bɛd",
+          "contrast": "bad",
+          "contrastIpa": "bæd"
+        },
+        {
+          "target": "men",
+          "targetIpa": "mɛn",
+          "contrast": "man",
+          "contrastIpa": "mæn"
+        },
+        {
+          "target": "said",
+          "targetIpa": "sɛd",
+          "contrast": "sad",
+          "contrastIpa": "sæd"
+        }
+      ]
+    },
+    "ɑ>ʌ": {
+      "target": "ɑ",
+      "actual": "ʌ",
+      "type": "substitution",
+      "diagnosis": "ɑ가 짧은 '어'(ʌ)로 들렸어요.",
+      "cause": "입을 충분히 벌리지 않았어요.",
+      "fix": "턱을 크게 내리고 '아-' 하고 조금 길게.",
+      "diagram": {
+        "target": "ɑ",
+        "error": "ʌ"
+      },
+      "minimalPairs": [
+        {
+          "target": "hot",
+          "targetIpa": "hɑt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "lock",
+          "targetIpa": "lɑk",
+          "contrast": "luck",
+          "contrastIpa": "lʌk"
+        },
+        {
+          "target": "cot",
+          "targetIpa": "kɑt",
+          "contrast": "cut",
+          "contrastIpa": "kʌt"
+        }
+      ]
+    },
+    "ɑ>oʊ": {
+      "target": "ɑ",
+      "actual": "oʊ",
+      "type": "substitution",
+      "diagnosis": "ɑ가 '오'(oʊ)로 들렸어요.",
+      "cause": "글자 o를 보고 '오'로 읽었어요.",
+      "fix": "입술을 둥글리지 말고 크게 벌려 '아-'. hot = '핫'.",
+      "diagram": {
+        "target": "ɑ",
+        "error": "oʊ"
+      },
+      "minimalPairs": [
+        {
+          "target": "hot",
+          "targetIpa": "hɑt",
+          "contrast": "hut",
+          "contrastIpa": "hʌt"
+        },
+        {
+          "target": "lock",
+          "targetIpa": "lɑk",
+          "contrast": "luck",
+          "contrastIpa": "lʌk"
+        },
+        {
+          "target": "cot",
+          "targetIpa": "kɑt",
+          "contrast": "cut",
+          "contrastIpa": "kʌt"
+        }
+      ]
+    },
+    "link>break": {
+      "target": "link",
+      "actual": "break",
+      "type": "linking",
+      "diagnosis": "연결 지점에서 끊겼어요.",
+      "cause": "단어마다 따로 읽었어요.",
+      "fix": "앞 단어 끝소리를 뒤 단어 첫소리에 붙여서 한 단어처럼 이어요.",
+      "diagram": null,
+      "minimalPairs": []
+    }
+  },
+  "days": [
+    {
+      "day": 1,
+      "consonant": "s",
+      "vowel": "ɪ",
+      "linking": "C+V",
+      "linkingNote": "자음+모음 연결 맛보기",
+      "topic": "자기소개",
+      "sentence": {
+        "text": "I live in a big city.",
+        "ipa": "aɪ lɪv‿ɪn ə bɪɡ ˈsɪti",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "live",
+            "ipa": "lɪv",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "in",
+            "ipa": "ɪn",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "big",
+            "ipa": "bɪɡ",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "city.",
+            "ipa": "ˈsɪti",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "live‿in"
+          }
+        ]
+      },
+      "translation": "저는 큰 도시에 살아요.",
+      "speaking": {
+        "prompt": "Tell me about yourself.",
+        "promptKo": "자기소개를 해 주세요.",
+        "sample": "Hi, my name is ___. I live in a big city. I'm a voice coach, and I help people speak with confidence.",
+        "keyWords": [
+          "live in",
+          "city",
+          "coach"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "s>ʃ",
+        "ɪ>i"
+      ]
+    },
+    {
+      "day": 2,
+      "consonant": "ʃ",
+      "vowel": "ʊ",
+      "linking": "C+V",
+      "topic": "사는 곳(집)",
+      "sentence": {
+        "text": "I should put my books on the shelf.",
+        "ipa": "aɪ ʃʊd pʊt maɪ bʊks‿ɑn ðə ʃɛlf",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "should",
+            "ipa": "ʃʊd",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 2,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "put",
+            "ipa": "pʊt",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "my",
+            "ipa": "maɪ",
+            "marks": []
+          },
+          {
+            "text": "books",
+            "ipa": "bʊks",
+            "marks": [
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "on",
+            "ipa": "ɑn",
+            "marks": []
+          },
+          {
+            "text": "the",
+            "ipa": "ðə",
+            "marks": []
+          },
+          {
+            "text": "shelf.",
+            "ipa": "ʃɛlf",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 4,
+            "type": "C+V",
+            "display": "books‿on"
+          }
+        ]
+      },
+      "translation": "책을 선반에 올려놔야겠어요.",
+      "speaking": {
+        "prompt": "Describe your home. What does it look like?",
+        "promptKo": "사는 집을 묘사해 주세요.",
+        "sample": "I live in a small apartment. My living room is full of books. I should put my books on the shelf, but I'm too busy.",
+        "keyWords": [
+          "full of",
+          "should",
+          "shelf"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "ʃ>s",
+        "ʊ>u"
+      ]
+    },
+    {
+      "day": 3,
+      "consonant": "f",
+      "vowel": "ʌ",
+      "linking": "C+V",
+      "topic": "하루 일과",
+      "sentence": {
+        "text": "I run for fun every Sunday.",
+        "ipa": "aɪ rʌn fɚ fʌn‿ˈɛvri ˈsʌndeɪ",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "run",
+            "ipa": "rʌn",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "for",
+            "ipa": "fɚ",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "fun",
+            "ipa": "fʌn",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "every",
+            "ipa": "ˈɛvri",
+            "marks": []
+          },
+          {
+            "text": "Sunday.",
+            "ipa": "ˈsʌndeɪ",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 3,
+            "type": "C+V",
+            "display": "fun‿every"
+          }
+        ]
+      },
+      "translation": "저는 일요일마다 재미로 달려요.",
+      "speaking": {
+        "prompt": "Tell me about your daily routine.",
+        "promptKo": "하루 일과를 말해 주세요.",
+        "sample": "I usually get up at six. I have lunch at noon and work until five. I run for fun every Sunday.",
+        "keyWords": [
+          "lunch",
+          "fun",
+          "Sunday"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "f>p",
+        "link>break",
+        "ʌ>ɑ"
+      ]
+    },
+    {
+      "day": 4,
+      "consonant": "l",
+      "vowel": "ɪ",
+      "linking": "C+V",
+      "topic": "좋아하는 음식",
+      "sentence": {
+        "text": "I like chicken a little bit.",
+        "ipa": "aɪ laɪk ˈtʃɪkən‿ə ˈlɪɾəl bɪt",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "like",
+            "ipa": "laɪk",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "chicken",
+            "ipa": "ˈtʃɪkən",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "little",
+            "ipa": "ˈlɪɾəl",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "bit.",
+            "ipa": "bɪt",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 2,
+            "type": "C+V",
+            "display": "chicken‿a"
+          }
+        ]
+      },
+      "translation": "저는 치킨을 조금 좋아해요.",
+      "speaking": {
+        "prompt": "What is your favorite food?",
+        "promptKo": "가장 좋아하는 음식은 무엇인가요?",
+        "sample": "I love Korean food, but I like chicken a little bit more. I eat it with my family on Fridays.",
+        "keyWords": [
+          "like",
+          "little",
+          "family"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "l>r",
+        "link>break",
+        "ɪ>i"
+      ]
+    },
+    {
+      "day": 5,
+      "consonant": "w",
+      "vowel": "ʊ",
+      "linking": "V+V(w)",
+      "topic": "주말 계획",
+      "sentence": {
+        "text": "We would go out to the woods.",
+        "ipa": "wi wʊd ɡoʊ‿(w)aʊt tə ðə wʊdz",
+        "tokens": [
+          {
+            "text": "We",
+            "ipa": "wi",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "would",
+            "ipa": "wʊd",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "go",
+            "ipa": "ɡoʊ",
+            "marks": [],
+            "linkNext": "V+V(w)"
+          },
+          {
+            "text": "out",
+            "ipa": "aʊt",
+            "marks": []
+          },
+          {
+            "text": "to",
+            "ipa": "tə",
+            "marks": []
+          },
+          {
+            "text": "the",
+            "ipa": "ðə",
+            "marks": []
+          },
+          {
+            "text": "woods.",
+            "ipa": "wʊdz",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 2,
+            "type": "V+V(w)",
+            "display": "go‿out"
+          }
+        ]
+      },
+      "translation": "우리는 숲으로 나가려고 해요.",
+      "speaking": {
+        "prompt": "What are you going to do this weekend?",
+        "promptKo": "이번 주말에 무엇을 할 건가요?",
+        "sample": "If it's sunny, we would go out to the woods. We'd walk for an hour and look at the trees. It would be good for us.",
+        "keyWords": [
+          "would",
+          "go out",
+          "woods"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "w>v",
+        "w>∅",
+        "ʊ>u"
+      ]
+    },
+    {
+      "day": 6,
+      "consonant": "j",
+      "vowel": "ə",
+      "linking": "V+V(y)",
+      "topic": "날씨·계절",
+      "sentence": {
+        "text": "Today is the coldest day of the year.",
+        "ipa": "təˈdeɪ‿(j)ɪz ðə ˈkoʊldəst deɪ‿(j)əv ðə jɪr",
+        "tokens": [
+          {
+            "text": "Today",
+            "ipa": "təˈdeɪ",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "V+V(y)"
+          },
+          {
+            "text": "is",
+            "ipa": "ɪz",
+            "marks": []
+          },
+          {
+            "text": "the",
+            "ipa": "ðə",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "coldest",
+            "ipa": "ˈkoʊldəst",
+            "marks": [
+              {
+                "start": 4,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "day",
+            "ipa": "deɪ",
+            "marks": [],
+            "linkNext": "V+V(y)"
+          },
+          {
+            "text": "of",
+            "ipa": "əv",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "the",
+            "ipa": "ðə",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "year.",
+            "ipa": "jɪr",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 0,
+            "type": "V+V(y)",
+            "display": "Today‿is"
+          },
+          {
+            "after": 4,
+            "type": "V+V(y)",
+            "display": "day‿of"
+          }
+        ]
+      },
+      "translation": "오늘이 올해 가장 추운 날이에요.",
+      "speaking": {
+        "prompt": "What's the weather like in your country?",
+        "promptKo": "당신 나라의 날씨는 어떤가요?",
+        "sample": "Korea has four seasons. Winter is cold, and today is the coldest day of the year. I like spring the most.",
+        "keyWords": [
+          "today is",
+          "year",
+          "season"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "j>∅",
+        "link>break",
+        "ə>full"
+      ]
+    },
+    {
+      "day": 7,
+      "consonant": "r",
+      "vowel": "æ",
+      "linking": "C+V",
+      "topic": "직장·하는 일",
+      "sentence": {
+        "text": "I practice with my class every day.",
+        "ipa": "aɪ ˈpræktɪs wɪð maɪ klæs‿ˈɛvri deɪ",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "practice",
+            "ipa": "ˈpræktɪs",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "with",
+            "ipa": "wɪð",
+            "marks": []
+          },
+          {
+            "text": "my",
+            "ipa": "maɪ",
+            "marks": []
+          },
+          {
+            "text": "class",
+            "ipa": "klæs",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "every",
+            "ipa": "ˈɛvri",
+            "marks": []
+          },
+          {
+            "text": "day.",
+            "ipa": "deɪ",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 4,
+            "type": "C+V",
+            "display": "class‿every"
+          }
+        ]
+      },
+      "translation": "저는 매일 수업 학생들과 연습해요.",
+      "speaking": {
+        "prompt": "Tell me about your job.",
+        "promptKo": "하시는 일에 대해 말해 주세요.",
+        "sample": "I'm a pronunciation coach. I practice with my class every day. I really love my job.",
+        "keyWords": [
+          "practice",
+          "class",
+          "really"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "r>l",
+        "æ>ɛ"
+      ]
+    },
+    {
+      "day": 8,
+      "consonant": "θ",
+      "vowel": "æ",
+      "linking": "C+V",
+      "linkingNote": "think‿it",
+      "topic": "의견 말하기",
+      "sentence": {
+        "text": "I think it's a bad idea.",
+        "ipa": "aɪ θɪŋk‿ɪts ə bæd aɪˈdiə",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "think",
+            "ipa": "θɪŋk",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "it's",
+            "ipa": "ɪts",
+            "marks": []
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "bad",
+            "ipa": "bæd",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "idea.",
+            "ipa": "aɪˈdiə",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "think‿it's"
+          }
+        ]
+      },
+      "translation": "나쁜 생각인 것 같아요.",
+      "speaking": {
+        "prompt": "Some people think working from home is better. What do you think?",
+        "promptKo": "재택근무가 더 낫다는 의견에 대해 어떻게 생각하나요?",
+        "sample": "Honestly, I think it's a bad idea for everyone. Some people need to talk face to face. Thanks to video calls, though, it's getting better.",
+        "keyWords": [
+          "think",
+          "bad",
+          "thanks"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "æ>ɛ",
+        "θ>s",
+        "θ>t"
+      ]
+    },
+    {
+      "day": 9,
+      "consonant": "ð",
+      "vowel": "æ",
+      "linking": "C+V",
+      "linkingNote": "one‿I",
+      "topic": "좋아하는 물건",
+      "sentence": {
+        "text": "That's the one I want.",
+        "ipa": "ðæts ðə wʌn‿aɪ wɑnt",
+        "tokens": [
+          {
+            "text": "That's",
+            "ipa": "ðæts",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "the",
+            "ipa": "ðə",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "one",
+            "ipa": "wʌn",
+            "marks": [],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "want.",
+            "ipa": "wɑnt",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 2,
+            "type": "C+V",
+            "display": "one‿I"
+          }
+        ]
+      },
+      "translation": "그게 제가 원하는 거예요.",
+      "speaking": {
+        "prompt": "Tell me about something you really want to have.",
+        "promptKo": "정말 갖고 싶은 물건에 대해 말해 주세요.",
+        "sample": "There's a new laptop on the market. It's thin and light. That's the one I want.",
+        "keyWords": [
+          "that's",
+          "the one",
+          "there's"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "æ>ɛ",
+        "ð>d",
+        "ð>z"
+      ]
+    },
+    {
+      "day": 10,
+      "consonant": "z",
+      "vowel": "ə",
+      "linking": "C+V",
+      "linkingNote": "is‿it",
+      "topic": "쇼핑",
+      "sentence": {
+        "text": "Is it a size bigger?",
+        "ipa": "ɪz‿ɪt‿ə saɪz ˈbɪɡɚ",
+        "tokens": [
+          {
+            "text": "Is",
+            "ipa": "ɪz",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "it",
+            "ipa": "ɪt",
+            "marks": [],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "size",
+            "ipa": "saɪz",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "bigger?",
+            "ipa": "ˈbɪɡɚ",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 0,
+            "type": "C+V",
+            "display": "Is‿it"
+          },
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "it‿a"
+          }
+        ]
+      },
+      "translation": "이게 한 사이즈 큰 건가요?",
+      "speaking": {
+        "prompt": "Tell me about the last time you went shopping.",
+        "promptKo": "마지막으로 쇼핑했던 경험을 말해 주세요.",
+        "sample": "Last weekend, I went shopping for shoes. They were too small, so I asked, \"Is it a size bigger?\" It was perfect.",
+        "keyWords": [
+          "is it",
+          "size",
+          "shoes"
+        ]
+      },
+      "dayType": "new",
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "z>dʒ",
+        "z>s",
+        "ə>full"
+      ]
+    },
+    {
+      "day": 11,
+      "consonant": "ʒ",
+      "vowel": "ɪ",
+      "linking": "C+V",
+      "linkingNote": "is‿a",
+      "topic": "여가 활동",
+      "dayType": "new",
+      "sentence": {
+        "text": "Reading is a real pleasure for me.",
+        "ipa": "ˈridɪŋ ɪz‿ə ril ˈplɛʒɚ fɚ mi",
+        "tokens": [
+          {
+            "text": "Reading",
+            "ipa": "ˈridɪŋ",
+            "marks": [
+              {
+                "start": 4,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "is",
+            "ipa": "ɪz",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "real",
+            "ipa": "ril",
+            "marks": []
+          },
+          {
+            "text": "pleasure",
+            "ipa": "ˈplɛʒɚ",
+            "marks": [
+              {
+                "start": 4,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "for",
+            "ipa": "fɚ",
+            "marks": []
+          },
+          {
+            "text": "me.",
+            "ipa": "mi",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "is‿a"
+          }
+        ]
+      },
+      "translation": "책 읽기는 저에게 정말 즐거움이에요.",
+      "speaking": {
+        "prompt": "What do you usually do in your free time?",
+        "promptKo": "여가 시간에 보통 무엇을 하나요?",
+        "sample": "I usually stay home and read. Reading is a real pleasure for me. Sometimes I watch television in the evening, too.",
+        "keyWords": [
+          "usually",
+          "pleasure",
+          "television"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "ɪ>i",
+        "ʒ>dʒ",
+        "ʒ>ʃ"
+      ]
+    },
+    {
+      "day": 12,
+      "consonant": "v",
+      "vowel": "ʌ",
+      "linking": "C+V",
+      "linkingNote": "love‿a",
+      "topic": "좋아하는 영화",
+      "dayType": "new",
+      "sentence": {
+        "text": "I love a funny movie.",
+        "ipa": "aɪ lʌv‿ə ˈfʌni ˈmuvi",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "love",
+            "ipa": "lʌv",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "funny",
+            "ipa": "ˈfʌni",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "movie.",
+            "ipa": "ˈmuvi",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "love‿a"
+          }
+        ]
+      },
+      "translation": "저는 재미있는 영화를 좋아해요.",
+      "speaking": {
+        "prompt": "What kind of movies do you like?",
+        "promptKo": "어떤 영화를 좋아하나요?",
+        "sample": "I love a funny movie. My favorite one is a comedy about a lovely family. I've seen it over seven times.",
+        "keyWords": [
+          "love",
+          "movie",
+          "favorite"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "v>b",
+        "v>f",
+        "ʌ>ɑ"
+      ]
+    },
+    {
+      "day": 13,
+      "consonant": "r+",
+      "vowel": "ɚ",
+      "linking": "C+V",
+      "linkingNote": "brother‿is‿a",
+      "topic": "가족",
+      "dayType": "new",
+      "sentence": {
+        "text": "My brother is a nurse.",
+        "ipa": "maɪ ˈbrʌðɚ‿ɪz‿ə nɝs",
+        "tokens": [
+          {
+            "text": "My",
+            "ipa": "maɪ",
+            "marks": []
+          },
+          {
+            "text": "brother",
+            "ipa": "ˈbrʌðɚ",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 5,
+                "length": 2,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "is",
+            "ipa": "ɪz",
+            "marks": [],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "nurse.",
+            "ipa": "nɝs",
+            "marks": [
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "brother‿is"
+          },
+          {
+            "after": 2,
+            "type": "C+V",
+            "display": "is‿a"
+          }
+        ]
+      },
+      "translation": "제 남동생(형)은 간호사예요.",
+      "speaking": {
+        "prompt": "Tell me about your family.",
+        "promptKo": "가족에 대해 말해 주세요.",
+        "sample": "There are four people in my family. My brother is a nurse, and he works really hard. My mother is a teacher.",
+        "keyWords": [
+          "brother",
+          "nurse",
+          "works"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "r>l",
+        "ɚ>ə",
+        "ɚ>ʌ"
+      ]
+    },
+    {
+      "day": 14,
+      "consonant": "θ·ð",
+      "vowel": "æ+",
+      "linking": "C+C",
+      "linkingNote": "both‿think",
+      "topic": "친구",
+      "dayType": "review",
+      "sentence": {
+        "text": "We both think that's a bad plan.",
+        "ipa": "wi boʊθ‿θɪŋk ðæts ə bæd plæn",
+        "tokens": [
+          {
+            "text": "We",
+            "ipa": "wi",
+            "marks": []
+          },
+          {
+            "text": "both",
+            "ipa": "boʊθ",
+            "marks": [
+              {
+                "start": 2,
+                "length": 2,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+C"
+          },
+          {
+            "text": "think",
+            "ipa": "θɪŋk",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "that's",
+            "ipa": "ðæts",
+            "marks": [
+              {
+                "start": 0,
+                "length": 2,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "bad",
+            "ipa": "bæd",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "plan.",
+            "ipa": "plæn",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+C",
+            "display": "both‿think"
+          }
+        ]
+      },
+      "translation": "우리 둘 다 그건 나쁜 계획이라고 생각해요.",
+      "speaking": {
+        "prompt": "Tell me about your best friend.",
+        "promptKo": "가장 친한 친구에 대해 말해 주세요.",
+        "sample": "My best friend and I met in middle school. We both like the same things, and we think alike. That's why we're still together after all these years.",
+        "keyWords": [
+          "both",
+          "think",
+          "that's"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "æ>ɛ",
+        "ð>d",
+        "ð>z",
+        "θ>s",
+        "θ>t"
+      ]
+    },
+    {
+      "day": 15,
+      "consonant": "s·z·ʃ·ʒ",
+      "vowel": "ə+",
+      "linking": "C+C",
+      "linkingNote": "bus‿stop",
+      "topic": "동네",
+      "dayType": "review",
+      "sentence": {
+        "text": "The bus stop is usually busy.",
+        "ipa": "ðə bʌs‿stɑp ɪz ˈjuʒuəli ˈbɪzi",
+        "tokens": [
+          {
+            "text": "The",
+            "ipa": "ðə",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "bus",
+            "ipa": "bʌs",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+C"
+          },
+          {
+            "text": "stop",
+            "ipa": "stɑp",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "is",
+            "ipa": "ɪz",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "usually",
+            "ipa": "ˈjuʒuəli",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 3,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "busy.",
+            "ipa": "ˈbɪzi",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+C",
+            "display": "bus‿stop"
+          }
+        ]
+      },
+      "translation": "그 버스 정류장은 보통 붐벼요.",
+      "speaking": {
+        "prompt": "Describe your neighborhood.",
+        "promptKo": "사는 동네를 묘사해 주세요.",
+        "sample": "My neighborhood is quiet and safe. There's a nice shop near the bus stop. The bus stop is usually busy in the morning.",
+        "keyWords": [
+          "bus stop",
+          "usually",
+          "shop"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "link>break",
+        "s>ʃ",
+        "z>dʒ",
+        "z>s",
+        "ə>full",
+        "ʃ>s",
+        "ʒ>dʒ",
+        "ʒ>ʃ"
+      ]
+    },
+    {
+      "day": 16,
+      "consonant": "r·l",
+      "vowel": "i",
+      "linking": "C+V",
+      "linkingNote": "like‿a",
+      "topic": "카페",
+      "dayType": "contrast",
+      "sentence": {
+        "text": "I'd really like a latte, please.",
+        "ipa": "aɪd ˈrili laɪk‿ə ˈlɑteɪ pliz",
+        "tokens": [
+          {
+            "text": "I'd",
+            "ipa": "aɪd",
+            "marks": []
+          },
+          {
+            "text": "really",
+            "ipa": "ˈrili",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              },
+              {
+                "start": 3,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "like",
+            "ipa": "laɪk",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "latte,",
+            "ipa": "ˈlɑteɪ",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "please.",
+            "ipa": "pliz",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 2,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 2,
+            "type": "C+V",
+            "display": "like‿a"
+          }
+        ]
+      },
+      "translation": "라떼 한 잔 정말 마시고 싶어요.",
+      "speaking": {
+        "prompt": "Tell me about a cafe you like to go to.",
+        "promptKo": "자주 가는 카페에 대해 말해 주세요.",
+        "sample": "There's a little cafe near my office. The coffee is really good, and the seats are comfortable. I usually say, \"I'd really like a latte, please.\"",
+        "keyWords": [
+          "really",
+          "like",
+          "please"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "i>ɪ",
+        "l>r",
+        "link>break",
+        "r>l"
+      ]
+    },
+    {
+      "day": 17,
+      "consonant": "f·v",
+      "vowel": "æ·ɛ",
+      "linking": "C+V",
+      "linkingNote": "have‿a, fresh‿egg",
+      "topic": "요리",
+      "dayType": "contrast",
+      "sentence": {
+        "text": "I have a fresh egg salad.",
+        "ipa": "aɪ hæv‿ə frɛʃ‿ɛɡ ˈsæləd",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "have",
+            "ipa": "hæv",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              },
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "fresh",
+            "ipa": "frɛʃ",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 2,
+                "length": 1,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "egg",
+            "ipa": "ɛɡ",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "salad.",
+            "ipa": "ˈsæləd",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "C+V",
+            "display": "have‿a"
+          },
+          {
+            "after": 3,
+            "type": "C+V",
+            "display": "fresh‿egg"
+          }
+        ]
+      },
+      "translation": "저는 신선한 달걀 샐러드를 먹어요.",
+      "speaking": {
+        "prompt": "What can you cook well?",
+        "promptKo": "잘하는 요리가 있나요?",
+        "sample": "I'm not a good cook, but I can make a few simple dishes. For breakfast, I have a fresh egg salad. It's fast and very healthy.",
+        "keyWords": [
+          "have a",
+          "fresh",
+          "very"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "f>p",
+        "link>break",
+        "v>b",
+        "v>f",
+        "æ>ɛ",
+        "ɛ>æ"
+      ]
+    },
+    {
+      "day": 18,
+      "consonant": "w·j",
+      "vowel": "ʌ·ɑ",
+      "linking": "V+V(w)",
+      "linkingNote": "go‿out",
+      "topic": "운동",
+      "dayType": "contrast",
+      "sentence": {
+        "text": "Do you want to go out for a run?",
+        "ipa": "du ju wɑnt tə ɡoʊ‿(w)aʊt fɚ ə rʌn",
+        "tokens": [
+          {
+            "text": "Do",
+            "ipa": "du",
+            "marks": []
+          },
+          {
+            "text": "you",
+            "ipa": "ju",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              }
+            ]
+          },
+          {
+            "text": "want",
+            "ipa": "wɑnt",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "to",
+            "ipa": "tə",
+            "marks": []
+          },
+          {
+            "text": "go",
+            "ipa": "ɡoʊ",
+            "marks": [],
+            "linkNext": "V+V(w)"
+          },
+          {
+            "text": "out",
+            "ipa": "aʊt",
+            "marks": []
+          },
+          {
+            "text": "for",
+            "ipa": "fɚ",
+            "marks": []
+          },
+          {
+            "text": "a",
+            "ipa": "ə",
+            "marks": []
+          },
+          {
+            "text": "run?",
+            "ipa": "rʌn",
+            "marks": [
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 4,
+            "type": "V+V(w)",
+            "display": "go‿out"
+          }
+        ]
+      },
+      "translation": "달리기하러 나갈래요?",
+      "speaking": {
+        "prompt": "What kind of exercise do you do?",
+        "promptKo": "어떤 운동을 하나요?",
+        "sample": "I walk to work every day, and I jog once a week. Last Sunday, my friend asked me, \"Do you want to go out for a run?\" We ran along the river for an hour.",
+        "keyWords": [
+          "want",
+          "go out",
+          "run"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "j>∅",
+        "link>break",
+        "w>v",
+        "w>∅",
+        "ɑ>oʊ",
+        "ɑ>ʌ",
+        "ʌ>ɑ"
+      ]
+    },
+    {
+      "day": 19,
+      "consonant": "약점",
+      "vowel": "ɪ·i",
+      "linking": "V+V(y)",
+      "linkingNote": "see‿it",
+      "topic": "휴대폰·인터넷",
+      "dayType": "auto",
+      "sentence": {
+        "text": "I see it on my phone.",
+        "ipa": "aɪ si‿(j)ɪt ɑn maɪ foʊn",
+        "tokens": [
+          {
+            "text": "I",
+            "ipa": "aɪ",
+            "marks": []
+          },
+          {
+            "text": "see",
+            "ipa": "si",
+            "marks": [
+              {
+                "start": 1,
+                "length": 2,
+                "type": "vowel"
+              }
+            ],
+            "linkNext": "V+V(y)"
+          },
+          {
+            "text": "it",
+            "ipa": "ɪt",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "on",
+            "ipa": "ɑn",
+            "marks": []
+          },
+          {
+            "text": "my",
+            "ipa": "maɪ",
+            "marks": []
+          },
+          {
+            "text": "phone.",
+            "ipa": "foʊn",
+            "marks": []
+          }
+        ],
+        "links": [
+          {
+            "after": 1,
+            "type": "V+V(y)",
+            "display": "see‿it"
+          }
+        ]
+      },
+      "translation": "그건 휴대폰으로 봐요.",
+      "speaking": {
+        "prompt": "How do you use your phone every day?",
+        "promptKo": "휴대폰을 매일 어떻게 사용하나요?",
+        "sample": "I use my phone all day. I read the news and check my messages on the bus. If there's a video I like, I see it on my phone.",
+        "keyWords": [
+          "see it",
+          "phone",
+          "messages"
+        ]
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "f>p",
+        "i>ɪ",
+        "j>∅",
+        "l>r",
+        "link>break",
+        "r>l",
+        "s>ʃ",
+        "v>b",
+        "v>f",
+        "w>v",
+        "w>∅",
+        "z>dʒ",
+        "z>s",
+        "ð>d",
+        "ð>z",
+        "ɪ>i",
+        "ʃ>s",
+        "ʒ>dʒ",
+        "ʒ>ʃ",
+        "θ>s",
+        "θ>t"
+      ]
+    },
+    {
+      "day": 20,
+      "consonant": "점검·자음",
+      "vowel": "점검·모음",
+      "linking": "C+V",
+      "linkingNote": "myself‿in",
+      "topic": "1분 자기소개",
+      "dayType": "check",
+      "sentence": {
+        "text": "Let me introduce myself in English.",
+        "ipa": "lɛt mi ˌɪntrəˈdus maɪˈsɛlf‿ɪn ˈɪŋɡlɪʃ",
+        "tokens": [
+          {
+            "text": "Let",
+            "ipa": "lɛt",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "consonant"
+              },
+              {
+                "start": 1,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "me",
+            "ipa": "mi",
+            "marks": []
+          },
+          {
+            "text": "introduce",
+            "ipa": "ˌɪntrəˈdus",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "myself",
+            "ipa": "maɪˈsɛlf",
+            "marks": [
+              {
+                "start": 2,
+                "length": 1,
+                "type": "consonant"
+              }
+            ],
+            "linkNext": "C+V"
+          },
+          {
+            "text": "in",
+            "ipa": "ɪn",
+            "marks": [
+              {
+                "start": 0,
+                "length": 1,
+                "type": "vowel"
+              }
+            ]
+          },
+          {
+            "text": "English.",
+            "ipa": "ˈɪŋɡlɪʃ",
+            "marks": [
+              {
+                "start": 5,
+                "length": 2,
+                "type": "consonant"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "after": 3,
+            "type": "C+V",
+            "display": "myself‿in"
+          }
+        ]
+      },
+      "translation": "영어로 제 소개를 할게요.",
+      "speaking": {
+        "prompt": "Please introduce yourself for about one minute.",
+        "promptKo": "1분 정도 자기소개를 해 주세요.",
+        "sample": "Let me introduce myself in English. I live in a big city with my family. I usually work hard on weekdays, and on weekends I love a funny movie or a fresh egg salad at a cafe. My best friend and I both think that practice is the key. Thank you for listening.",
+        "keyWords": [
+          "introduce myself",
+          "live in",
+          "usually",
+          "family"
+        ],
+        "targetSeconds": 60
+      },
+      "flow": [
+        "articulation",
+        "discrimination",
+        "repeat",
+        "sentence",
+        "speaking"
+      ],
+      "feedbackKeys": [
+        "f>p",
+        "j>∅",
+        "l>r",
+        "link>break",
+        "r>l",
+        "s>ʃ",
+        "v>b",
+        "v>f",
+        "w>v",
+        "w>∅",
+        "z>dʒ",
+        "z>s",
+        "æ>ɛ",
+        "ð>d",
+        "ð>z",
+        "ɚ>ə",
+        "ɚ>ʌ",
+        "ɪ>i",
+        "ʃ>s",
+        "ʊ>u",
+        "ʌ>ɑ",
+        "ʒ>dʒ",
+        "ʒ>ʃ",
+        "θ>s",
+        "θ>t"
+      ]
+    }
+  ]
+}

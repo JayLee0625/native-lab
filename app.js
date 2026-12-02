@@ -66,6 +66,48 @@
   function dayData(n) { return C.days.find(d => d.day === n) || null; }
   function linkLabel(day) { return day.sentence.links.map(l => l.display).join(", "); }
 
+  // ---------- 묶음 소리 (복습·대립·약점 자동·점검) ----------
+  const STABLE_AT = 80; // 점검에서 '안정'으로 보는 점수 (통과 판정 + 80점 이상)
+  let autoCache = null;
+  function snd(sym) {
+    const s = C.sounds[sym]; if (!s || s.mode !== "auto") return s;
+    const l = L(), key = l ? l.name : "";
+    if (!autoCache || autoCache.key !== key) autoCache = { key, s: buildAuto(s, l) };
+    return autoCache.s;
+  }
+  // 오류 기록에서 가장 자주 틀린 자음을 골라 '약점' 소리를 만들어요
+  function buildAuto(base, l) {
+    const isBase = k => C.sounds[k] && !C.sounds[k].group && C.sounds[k].kind === base.kind;
+    const score = {};
+    Object.entries((l && l.errorLog) || {}).forEach(([k, d]) => { const t = k.split(">")[0]; if (isBase(t)) score[t] = (score[t] || 0) + 2 * d.length; });
+    ((l && l.attempts) || []).forEach(a => { if (a.type === "words" && isBase(a.sound) && a.score < RETRAIN_BELOW) score[a.sound] = (score[a.sound] || 0) + 1; });
+    const found = Object.keys(score).sort((a, b) => score[b] - score[a]).slice(0, base.maxSounds || 3);
+    const g = found.slice();
+    (base.fallback || []).forEach(f => { if (g.length < 2 && !g.includes(f)) g.push(f); });
+    const per = base.wordsPerSound || 3, words = [], pairs = [];
+    g.forEach(m => {
+      const ws = C.sounds[m].words, idx = [...new Set([0, Math.floor(ws.length / 2), ws.length - 1])].slice(0, per);
+      idx.forEach(i => words.push(Object.assign({}, ws[i], { sym: m })));
+      pairs.push(C.sounds[m].minimalPairs[0]);
+    });
+    for (let j = 1; pairs.length < 3; j++) pairs.push(C.sounds[g[j % g.length]].minimalPairs[Math.min(2, Math.ceil(j / g.length))]);
+    return Object.assign({}, base, { group: g, words, minimalPairs: pairs.slice(0, 3), fromRecord: found.length > 0,
+      hangulHint: (found.length ? "오류 기록에서 고른 소리: " : "기록이 아직 적어서 흔한 약점으로: ") + g.join(", ") });
+  }
+  function members(sym) { const s = snd(sym); return s && s.group ? s.group : [sym]; }
+  function lab(sym) { const s = C.sounds[sym]; return s && s.group ? s.label : sym; }
+  // "자음 θ"처럼 붙이되, 이름에 이미 한글이 있으면("자음 점검") 앞말을 빼요
+  const nm = (kind, sym) => /[가-힣]/.test(lab(sym)) ? lab(sym) : `${kind} ${lab(sym)}`;
+  function isCheck(sym) { return !!(C.sounds[sym] && C.sounds[sym].mode === "check"); }
+  const modeTag = sym => { const m = C.sounds[sym] && C.sounds[sym].mode; return m ? C.meta.dayTypeLabels[m] + " · " : ""; };
+  function checkResult(n) {
+    const day = dayData(n), info = Store.dayState(n).check || {};
+    const all = [...members(day.consonant), ...members(day.vowel)];
+    const stable = all.filter(m => info[m] && info[m].stable);
+    const need = (C.meta.stageCheck && C.meta.stageCheck.passCount) || Math.ceil(all.length * 0.8);
+    return { all, info, stable, need, passed: stable.length >= need };
+  }
+
   // ---------- 문장 그리기 ----------
   function sentenceHTML(sent, linkResults) {
     return sent.tokens.map((tk, i) => {
@@ -122,9 +164,9 @@
   }
 
   // ---------- 화면: 홈 ----------
-  function stageOrder(day) { return [
-    { key: "consonant", label: "자음", sym: day.consonant, cls: "c", steps: ["card", "listen", "words"] },
-    { key: "vowel", label: "모음", sym: day.vowel, cls: "v", steps: ["card", "listen", "words"] },
+  function stageOrder(day) { const st = sym => isCheck(sym) ? ["card", "words"] : ["card", "listen", "words"]; return [
+    { key: "consonant", label: "자음", sym: day.consonant, cls: "c", steps: st(day.consonant) },
+    { key: "vowel", label: "모음", sym: day.vowel, cls: "v", steps: st(day.vowel) },
     { key: "linking", label: "연음", sym: "‿", cls: "l", steps: ["sentence", "speaking"] }
   ]; }
   function vHome() {
@@ -140,20 +182,20 @@
     const st = streak(), od = overdue();
     let main;
     if (!day) {
-      main = `<div class="card"><h2 style="font-size:20px">Day ${n || CFG.totalDays} 콘텐츠 준비 중</h2><p class="note">지금은 Day 1~10까지 들어 있어요. 다음 콘텐츠가 추가되면 여기서 바로 이어져요.</p><a class="btn ghost" href="#practice">연습 탭에서 복습하기</a></div>`;
+      main = `<div class="card"><h2 style="font-size:20px">Day ${n || CFG.totalDays} 콘텐츠 준비 중</h2><p class="note">지금은 Day 1~${C.days.length}까지 들어 있어요. 다음 콘텐츠가 추가되면 여기서 바로 이어져요.</p><a class="btn ghost" href="#practice">연습 탭에서 복습하기</a></div>`;
     } else {
       const ds = Store.dayState(n).stages, stages = stageOrder(day);
       const curIdx = stages.findIndex(s => !ds[s.key]);
       const dots = stages.map((s, i) => {
         const done = ds[s.key], now = i === curIdx;
         const style = done ? `background:var(--${s.cls}-bg);color:var(--${s.cls})` : now ? `border:3px solid var(--main);color:var(--ink)` : `border:2px dashed var(--line);color:var(--mut)`;
-        return `<div class="st"><span class="dot" style="${style}">${esc(s.sym)}</span><span style="${done ? `color:var(--${s.cls});font-weight:800` : now ? "color:var(--main);font-weight:800" : "color:var(--mut)"}">${s.label}${done ? " ✓" : now ? " · 지금" : ""}</span></div><span class="ln ${done ? "on" : ""}"></span>`;
+        return `<div class="st"><span class="dot" style="${style}${lab(s.sym).length > 2 ? ";font-size:12px;line-height:1.1;text-align:center;padding:2px" : ""}">${esc(lab(s.sym))}</span><span style="${done ? `color:var(--${s.cls});font-weight:800` : now ? "color:var(--main);font-weight:800" : "color:var(--mut)"}">${s.label}${done ? " ✓" : now ? " · 지금" : ""}</span></div><span class="ln ${done ? "on" : ""}"></span>`;
       }).join("") + `<div class="st"><span class="dot" style="background:none">${ICON.ticket(56, 44, false)}</span><span class="mut">오늘 도장</span></div>`;
       const cur = stages[Math.max(0, curIdx)];
-      const label = curIdx <= 0 && !ds.consonant ? `시작하기 · 자음 ${day.consonant}` : `이어서 · ${cur.label} ${cur.key === "linking" ? linkLabel(day) : cur.sym}`;
+      const label = curIdx <= 0 && !ds.consonant ? `시작하기 · ${nm("자음", day.consonant)}` : `이어서 · ${cur.key === "linking" ? cur.label + " " + linkLabel(day) : nm(cur.label, cur.sym)}`;
       main = `<div class="card" style="border-radius:24px;padding:20px 18px 18px;gap:16px">
         <div style="display:flex;flex-direction:column;gap:6px">
-          <div class="mut en" style="font-size:12px;font-weight:800">DAY ${n} · ${esc(day.topic)}</div>
+          <div class="mut en" style="font-size:12px;font-weight:800">DAY ${n} · ${esc(day.topic)}${day.dayType && day.dayType !== "new" ? ` <span class="tag l" style="margin-left:4px">${esc(C.meta.dayTypeLabels[day.dayType])}</span>` : ""}</div>
           <div class="sent">${sentenceHTML(day.sentence)}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="mut" style="font-size:14px">${esc(day.translation)}</span>
           <button class="chip" data-act="say" data-text="${esc(day.sentence.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민 듣기</button></div>
@@ -190,7 +232,7 @@
     return stageOrder(dayData(flow.day))[flow.si];
   }
   function flowProgress() {
-    if (flow.practice) return { done: flow.i, total: 8 };
+    if (flow.practice) return { done: flow.i, total: snd(flow.sound).words.length };
     const st = stageOrder(dayData(flow.day)); let done = 0, total = 0;
     st.forEach((s, i) => { total += s.steps.length; if (i < flow.si) done += s.steps.length; });
     return { done: done + flow.step, total };
@@ -217,30 +259,39 @@
   }
 
   function vCard(s, sym) {
-    const snd = C.sounds[sym], cls = s.cls;
-    const ex = snd.words.slice(0, 3).map(w => w.word).join(", ");
+    const sd = snd(sym), cls = s.cls, g = sd.group, name = lab(sym);
+    // 묶음 소리는 소리마다 첫 단어를 하나씩 예시로
+    const exW = g ? g.map(m => sd.words.find(w => w.sym === m)).filter(Boolean) : sd.words;
+    const ex = exW.slice(0, 3).map(w => w.word).join(", ");
+    const big = name.length > 3 ? (/[가-힣]/.test(name) ? 34 : 44) : 64;
+    let pic;
+    if (!g) pic = `<div style="width:150px">${Sagittal.render(sd.sagittal, "native", sym + " 옆모습 단면")}</div>`;
+    else if (g.length <= 4) pic = `<div style="width:${g.length > 1 ? 168 : 150}px;display:grid;grid-template-columns:repeat(${Math.min(2, g.length)},1fr);gap:2px">${g.map(m =>
+      `<div class="center" style="font-size:13px">${Sagittal.render(C.sounds[m].sagittal, "native", m + " 옆모습 단면")}<b class="en" style="color:var(--${cls})">${esc(m)}</b></div>`).join("")}</div>`;
+    else pic = "";
     return `
       <div style="display:flex;align-items:center;gap:14px">
-        <div style="flex:1"><span class="tag ${cls}">${s.label} · 조음 카드</span><div class="sound-big" style="color:var(--${cls});margin-top:8px">${esc(sym)}</div><div class="mut" style="font-size:14px;margin-top:6px">${esc(snd.hangulHint)}</div></div>
-        <div style="width:150px">${Sagittal.render(snd.sagittal, "native", sym + " 옆모습 단면")}</div>
+        <div style="flex:1;min-width:0"><span class="tag ${cls}">${s.label} · ${modeTag(sym)}조음 카드</span><div class="sound-big" style="color:var(--${cls});margin-top:8px;font-size:${big}px">${esc(name)}</div><div class="mut" style="font-size:14px;margin-top:6px">${esc(sd.hangulHint)}</div></div>
+        ${pic}
       </div>
-      <ol class="howlist">${snd.card.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>
-      <div class="trap"><b>한국어 함정</b><br>${esc(snd.card.koreanTrap)}</div>
-      <div class="tip"><b>팁</b> ${esc(snd.card.tip)}</div>
+      ${g && !pic ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${g.map(m => `<span class="tag ${cls} en">${esc(m)}</span>`).join("")}</div>` : ""}
+      <ol class="howlist">${sd.card.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>
+      <div class="trap"><b>한국어 함정</b><br>${esc(sd.card.koreanTrap)}</div>
+      <div class="tip"><b>팁</b> ${esc(sd.card.tip)}</div>
       <div class="grow"></div>
       <button class="btn ghost" data-act="say" data-text="${esc(ex)}" data-rate="0.75">${ICON.play} 예시 듣기 · <span class="en">${esc(ex)}</span></button>
-      <button class="btn" data-act="next">알겠어요, 듣고 구별하기</button>`;
+      <button class="btn" data-act="next">${isCheck(sym) ? "점검 시작하기" : "알겠어요, 듣고 구별하기"}</button>`;
   }
 
   function vListen(s, sym) {
-    const pairs = C.sounds[sym].minimalPairs;
+    const pairs = snd(sym).minimalPairs;
     if (!ui.order) ui.order = pairs.map(() => Math.random() < .5 ? "target" : "contrast");
     const i = flow.i, p = pairs[i], ans = ui.order[i];
     const opts = [["target", p.target, p.targetIpa], ["contrast", p.contrast, p.contrastIpa]];
     const picked = ui.picked;
     return `
-      <div><span class="tag ${s.cls}">${s.label} ${esc(sym)} · 듣고 구별</span><h2 style="font-size:22px;margin-top:10px">어느 단어가 들렸나요?</h2>
-      <p class="note">${i + 1} / ${pairs.length}${C.sounds[sym].minimalPairsNote ? " · " + esc(C.sounds[sym].minimalPairsNote) : ""}</p></div>
+      <div><span class="tag ${s.cls}">${esc(nm(s.label, sym))} · 듣고 구별</span><h2 style="font-size:22px;margin-top:10px">어느 단어가 들렸나요?</h2>
+      <p class="note">${i + 1} / ${pairs.length}${snd(sym).minimalPairsNote ? " · " + esc(snd(sym).minimalPairsNote) : ""}</p></div>
       <button class="mic" style="background:var(--main)" data-act="say" data-text="${esc(ans === "target" ? p.target : p.contrast)}" aria-label="다시 듣기">${ICON.play.replace('width="14" height="14"', 'width="36" height="36"')}</button>
       <p class="center mut" style="margin:0;font-size:13px">눌러서 듣기 · 여러 번 들어도 돼요</p>
       <div class="row">${opts.map(([k, w, ipa]) => {
@@ -260,11 +311,12 @@
   }
 
   function vWords(s, sym) {
-    const snd = C.sounds[sym], w = snd.words[flow.i];
+    const sd = snd(sym), w = sd.words[flow.i], chk = isCheck(sym);
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag ${s.cls}">${s.label} ${esc(sym)} · 따라 말하기</span><span class="mut en" style="font-weight:800">${flow.redoList ? `재훈련 ${flow.ri + 1} / ${flow.redoList.length}` : `${flow.i + 1} / ${snd.words.length}`}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag ${s.cls}">${esc(nm(s.label, sym))} · ${chk ? "녹음" : "따라 말하기"}</span><span class="mut en" style="font-weight:800">${flow.redoList ? `재훈련 ${flow.ri + 1} / ${flow.redoList.length}` : `${flow.i + 1} / ${sd.words.length}`}</span></div>
+      ${chk && flow.i === 0 ? `<div class="tip"><b>점검</b> 한 단어씩 한 번에 녹음해요. 통과 판정에 ${STABLE_AT}점 이상이면 '안정'으로 기록돼요.</div>` : ""}
       ${flow.redoList ? `<div class="tip"><b>재훈련</b> 60점이 안 됐던 단어를 한 번 더 연습해요.</div>` : ""}
-      <div class="center" style="padding-top:24px"><div class="pos">${C.meta.positionLabels[w.pos]}</div><div class="word-big" style="margin-top:6px">${esc(w.word)}</div><div class="ipa" style="margin-top:6px">/${esc(w.ipa)}/</div></div>
+      <div class="center" style="padding-top:24px"><div class="pos">${w.sym ? `<b class="en" style="color:var(--${s.cls})">${esc(w.sym)}</b> · ` : ""}${C.meta.positionLabels[w.pos]}</div><div class="word-big" style="margin-top:6px">${esc(w.word)}</div><div class="ipa" style="margin-top:6px">/${esc(w.ipa)}/</div></div>
       <div class="row" style="justify-content:center"><button class="chip" style="flex:none" data-act="say" data-text="${esc(w.word)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" style="flex:none" data-act="say" data-text="${esc(w.word)}" data-rate="0.6">천천히</button></div>
       <div class="grow"></div>
       ${micBlock()}
@@ -277,7 +329,7 @@
     return `
       <div><span class="tag l">오늘의 한 문장 · DAY ${day.day}</span></div>
       <div class="card"><div class="sent">${sentenceHTML(s)}</div><div class="ipa">/${esc(s.ipa)}/</div><div class="mut" style="font-size:14px">${esc(day.translation)}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag c">자음 ${esc(day.consonant)}</span><span class="tag v">모음 ${esc(day.vowel)}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div></div>
       <div class="tip"><b>${esc(C.linkingTypes[day.linking].label)}</b> ${esc(C.linkingTypes[day.linking].how)}</div>
       <div class="row"><button class="chip" data-act="say" data-text="${esc(s.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" data-act="say" data-text="${esc(s.text)}" data-rate="0.6">천천히</button></div>
       <button class="btn ghost" data-act="shadow" ${ui.shadowing || ui.recording || ui.busy ? "disabled" : ""}>${ui.shadow ? "다시 쉐도잉하기" : "쉐도잉: 원어민과 동시에 말하기"}</button>
@@ -297,7 +349,7 @@
       <button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(sp.prompt)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button></div>
       ${ui.showSample ? `<div class="card" style="gap:8px"><b style="font-size:13px">모범 답변</b><div class="en" style="font-size:16px;line-height:1.5">${esc(sp.sample)}</div><button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(sp.sample.replace(/___/g, "Jay"))}">${ICON.play} 듣기</button></div>` : `<button class="btn ghost" data-act="showSample">모범 답변 보기</button>`}
       <div class="grow"></div>
-      ${ui.spoke ? `<p class="fbline" style="color:var(--main)">${ui.spoke}</p><button class="btn" data-act="finishDay">오늘 도장 받기</button>` : micBlock("오늘 문장을 넣어서 30초 정도 답해보기")}`;
+      ${ui.spoke ? `<p class="fbline" style="color:var(--main)">${ui.spoke}</p><button class="btn" data-act="finishDay">오늘 도장 받기</button>` : micBlock(sp.targetSeconds ? `${sp.targetSeconds}초 정도 이어서 말해보기` : "오늘 문장을 넣어서 30초 정도 답해보기")}`;
   }
 
   // ---------- 녹음 → 채점 ----------
@@ -305,7 +357,7 @@
     const s = flowStage(), step = s.steps[flow.step];
     if (!ui.recording) {
       // 말이 끝나고 잠깐 조용하면 자동으로 멈추고 채점해요
-      const AUTO = { words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 60000, noSpeech: 10000 } };
+      const AUTO = { words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 90000, noSpeech: 10000 } };
       const auto = Object.assign({}, AUTO[step] || AUTO.sentence, { onEnd: why => autoStop(why) });
       try { await Recorder.start({ auto }); ui.recording = true; render(); }
       catch (e) { toast("마이크를 쓸 수 없어 녹음 없이 테스트 채점해요"); await finishRecording(null); }
@@ -378,18 +430,20 @@
     if (step === "speaking") {
       ui.busy = false;
       const sec = rec ? Math.round(rec.seconds) : 0;
-      ui.spoke = rec ? `${sec}초 동안 말했어요. 잘했어요!` : "녹음 없이 넘어가요. 다음엔 꼭 소리 내어 말해봐요.";
+      const goal = dayData(flow.day).speaking.targetSeconds;
+      ui.spoke = !rec ? "녹음 없이 넘어가요. 다음엔 꼭 소리 내어 말해봐요."
+        : goal && sec < goal * 0.8 ? `${sec}초 동안 말했어요. 목표는 ${goal}초예요. 다음엔 조금 더 길게 해봐요!` : `${sec}초 동안 말했어요. 잘했어요!`;
       Store.addAttempt({ type: "speaking", day: flow.day, seconds: sec });
       render(); return;
     }
     let words, targets, ref;
     if (step === "words") {
-      const sym = flow.practice ? flow.sound : s.sym, w = C.sounds[sym].words[flow.i];
-      words = [{ text: w.word, ipa: w.ipa }]; targets = [sym]; ref = w;
+      const sym = flow.practice ? flow.sound : s.sym, w = snd(sym).words[flow.i];
+      words = [{ text: w.word, ipa: w.ipa }]; targets = [w.sym || sym]; ref = w;
     } else {
       const day = dayData(flow.day);
       words = day.sentence.tokens.map(t => ({ text: t.text, ipa: t.ipa, linkNext: t.linkNext }));
-      targets = [day.consonant, day.vowel];
+      targets = [...new Set([...members(day.consonant), ...members(day.vowel)])];
     }
     const result = await Assessor.assess(words, targets, C.feedback, rec);
     if (result.noSpeech) { ui.busy = false; toast("목소리가 잘 안 들렸어요. 조금 더 크게 다시 말해볼까요?"); render(); return; }
@@ -407,6 +461,13 @@
     fb.verdict = tItems.some(x => x.verdict === "substitution") ? "substitution" : tItems.some(x => x.verdict === "unstable") ? "unstable" : "pass";
     fb.mainScore = step === "sentence" ? fb.score.total : Math.round(tItems.reduce((a, x) => a + x.score, 0) / Math.max(1, tItems.length));
     Store.addAttempt({ type: step, day: flow.day || null, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
+    // 점검 단어는 소리별 결과를 저장해요 (다시 하면 더 좋은 점수로)
+    if (step === "words" && !flow.practice && isCheck(s.sym)) {
+      fb.check = true; fb.stable = fb.verdict === "pass" && fb.mainScore >= STABLE_AT;
+      const info = Object.assign({}, Store.dayState(flow.day).check || {}), t = targets[0], prev = info[t];
+      if (!prev || fb.mainScore >= prev.score) info[t] = { score: fb.mainScore, verdict: fb.verdict, stable: fb.stable, mock: !!result.mock };
+      Store.setDayInfo(flow.day, "check", info);
+    }
     ui.busy = false; ui.tab = "sag"; go("feedback");
   }
 
@@ -437,8 +498,9 @@
     const heard = worst && worst.verdict === "substitution" ? worst.heard : tgt;
     const tSnd = C.sounds[tgt];
     const fbs = fb.errors.slice(0, 2).map(k => C.feedback[k]).filter(Boolean);
-    const low = fb.mainScore != null && fb.mainScore < RETRAIN_BELOW;
-    const stamp = `<div class="stamp ${low ? "substitution" : fb.verdict}"><b>${fb.mainScore}</b><span>${low ? "재훈련" : fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
+    const low = !fb.check && fb.mainScore != null && fb.mainScore < RETRAIN_BELOW;
+    const stamp = fb.check ? `<div class="stamp ${fb.stable ? "pass" : "unstable"}"><b>${fb.mainScore}</b><span>${fb.stable ? "안정" : "연습 더"}</span></div>`
+      : `<div class="stamp ${low ? "substitution" : fb.verdict}"><b>${fb.mainScore}</b><span>${low ? "재훈련" : fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
     let head;
     if (isSent) head = `<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div class="sent" style="font-size:20px">${sentenceHTML(dayData(flow.day).sentence, fb.links)}</div></div>${stamp}</div>
       <div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>정확도<b>${fb.score.accuracy}</b></div><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div></div>`;
@@ -494,15 +556,30 @@
         <div class="passed"><div>PASSED</div></div></div></div>
       <h1 style="font-size:30px;text-align:center">오늘의 패스 획득!</h1>
       <span class="mut center" style="font-size:15px">${streak() > 1 ? `${streak()}일 연속으로 패스를 모았어요` : "첫 패스를 모았어요"}</span>
+      ${day.dayType === "check" ? checkCard(n) : ""}
       <div class="card" style="gap:10px">
         <div class="sent sm">${sentenceHTML(day.sentence)}</div>
-        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><span class="tag c">자음 ${esc(day.consonant)}</span><span class="tag v">모음 ${esc(day.vowel)}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div>
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div>
         <div class="kv"><span>전체 진도</span><span class="en" style="font-weight:900">${Math.max(0, prev)}% → ${p}%</span></div>
         <div class="prog"><i style="width:${p}%"></i></div>
       </div>
       <div class="grow"></div>
       ${dayData(n + 1) ? `<button class="btn" data-act="say" data-text="${esc(dayData(n + 1).sentence.text)}">${ICON.play} 내일 문장 미리 듣기</button>` : ""}
       <a class="btn ghost" href="#home">홈으로</a>
+    </div>`;
+  }
+
+  function checkCard(n) {
+    const r = checkResult(n);
+    const chip = m => { const x = r.info[m]; const ok = x && x.stable;
+      return `<button class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:44px;border:0;font:inherit;cursor:pointer" data-act="practice" data-s="${esc(m)}" aria-label="${esc(m)} 연습하기">${esc(m)}<span>${x ? x.score : "-"}</span></button>`; };
+    const weakOnes = r.all.filter(m => !(r.info[m] && r.info[m].stable));
+    return `<div class="card" style="gap:10px;border-color:${r.passed ? "var(--main)" : "var(--c)"}">
+      <div class="kv"><b style="font-size:16px">1단계 점검 결과</b><b class="en" style="font-size:20px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.stable.length} / ${r.all.length}</b></div>
+      <div class="stickers">${r.all.map(chip).join("")}</div>
+      <div class="fbline" style="font-size:15px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.passed ? "1단계 통과! 2단계로 넘어갈 준비가 됐어요." : `통과까지 '안정' ${r.need - r.stable.length}개가 더 필요해요.`}</div>
+      <span class="note" style="font-size:12px">${esc(C.meta.stageCheck ? C.meta.stageCheck.rule : "")} · '안정' = 통과 판정 + ${STABLE_AT}점 이상. 소리를 누르면 바로 그 소리 단어 연습을 할 수 있어요${r.passed ? "" : ". 다음 날 진도는 그대로 이어가요"}.</span>
+      ${weakOnes.length ? `<button class="btn ghost" data-act="practice" data-s="${esc(weakOnes[0])}">${esc(weakOnes[0])}부터 연습하기 (안정 아닌 소리 ${weakOnes.length}개)</button>` : ""}
     </div>`;
   }
 
@@ -546,7 +623,7 @@
       const cls = ["c", isWeekday(dt) ? "" : "wk", k === iso(t) ? "today" : "", done[k] ? "stamped" : ""].join(" ");
       let inner = `<span>${day}</span>`;
       if (done[k]) inner += ICON.ticket(22, 17, true);
-      else if (plan[k]) { const dd = dayData(plan[k]); inner += `<small style="color:var(--c)">${dd ? esc(dd.consonant) : "D" + plan[k]}</small>`; }
+      else if (plan[k]) { const dd = dayData(plan[k]); inner += `<small style="color:var(--c)">${dd ? esc(lab(dd.consonant).split("·")[0]) : "D" + plan[k]}</small>`; }
       cells.push(`<div class="${cls}">${inner}</div>`);
     }
     const od = overdue();
@@ -565,18 +642,33 @@
   // ---------- 연습 ----------
   function vPractice() {
     const l = L(), unlocked = new Set();
-    const upto = Math.min(Store.nextDay(CFG.totalDays) || 10, C.days.length);
-    C.days.filter(d => d.day <= upto).forEach(d => { unlocked.add(d.consonant); unlocked.add(d.vowel); });
-    const order = []; C.days.forEach(d => { [d.consonant, d.vowel].forEach(s => { if (!order.includes(s)) order.push(s); }); });
+    const upto = Math.min(Store.nextDay(CFG.totalDays) || C.days.length, C.days.length);
+    // 묶음 소리(복습·대립·점검)는 안에 든 소리로 풀어서 보여줘요. 약점 자동은 기록에 따라 바뀌니 빼요.
+    const base = d => [d.consonant, d.vowel].flatMap(s => C.sounds[s].mode === "auto" ? [] : C.sounds[s].group || [s]);
+    C.days.filter(d => d.day <= upto).forEach(d => base(d).forEach(s => unlocked.add(s)));
+    const order = []; C.days.forEach(d => base(d).forEach(s => { if (!order.includes(s)) order.push(s); }));
     const weak = l.weak.map(k => C.feedback[k]).filter(Boolean);
     return `<div class="screen">
       <div class="top"><h1>연습</h1></div>
+      ${checkPractice()}
       <div class="card"><b>약점 복습</b>${weak.length ? `<div class="list">${weak.map(f => `<div class="it"><span class="tag c en">${esc(f.target)} → ${esc(f.actual)}</span><span style="flex:1">${esc(f.diagnosis)}</span><button class="chip" style="flex:none" data-act="practice" data-s="${esc(f.target)}">연습</button></div>`).join("")}</div>`
         : `<p class="note" style="margin:0">같은 오류가 다른 날 3번 나오면 여기에 올라와요. 아직 없어요.</p>`}</div>
       <div class="card"><b>소리별 단어 연습</b><div class="grid-sounds">${order.map(s => { const k = C.sounds[s].kind === "consonant" ? "c" : "v";
         return `<button class="${k}" data-act="practice" data-s="${esc(s)}" ${unlocked.has(s) ? "" : "disabled"}>${esc(s)}<small>${k === "c" ? "자음" : "모음"}</small></button>`; }).join("")}</div>
       <p class="note" style="margin:0">배운 Day까지의 소리가 열려요. 연습 기록은 진도에 영향을 주지 않아요.</p></div>
     </div>${tabs("practice")}`;
+  }
+
+  // 점검한 날이 있으면 '안정'이 아닌 소리를 맨 위에 모아 보여줘요
+  function checkPractice() {
+    const d = C.days.find(x => x.dayType === "check" && Store.dayState(x.day).check);
+    if (!d) return "";
+    const r = checkResult(d.day), weak = r.all.filter(m => !(r.info[m] && r.info[m].stable));
+    if (!weak.length) return `<div class="card"><b>Day ${d.day} 점검</b><p class="note" style="margin:0">17개 소리가 모두 '안정'이에요!</p></div>`;
+    return `<div class="card"><div class="kv"><b>점검에서 '안정' 아닌 소리</b><span class="mut" style="font-size:13px">${r.stable.length} / ${r.all.length} 안정</span></div>
+      <div class="grid-sounds">${weak.map(m => { const k = C.sounds[m].kind === "consonant" ? "c" : "v", x = r.info[m];
+        return `<button class="${k}" data-act="practice" data-s="${esc(m)}">${esc(m)}<small>${x ? x.score + "점" : "안 함"}</small></button>`; }).join("")}</div>
+      <p class="note" style="margin:0">${STABLE_AT}점 이상이 '안정'이에요. 연습 점수는 점검 결과를 바꾸지 않아요.</p></div>`;
   }
 
   // ---------- 기록 ----------
@@ -662,7 +754,7 @@
     startFlow: el => startFlow(+el.dataset.day),
     next: () => nextStep(),
     pickPair: el => { ui.picked = el.dataset.k; render(); },
-    pairNext: () => { const pairs = C.sounds[flowStage().sym].minimalPairs; ui.picked = null; if (flow.i < pairs.length - 1) { flow.i++; render(); } else { flow.i = 0; ui.order = null; flow.step++; render(); } },
+    pairNext: () => { const pairs = snd(flowStage().sym).minimalPairs; ui.picked = null; if (flow.i < pairs.length - 1) { flow.i++; render(); } else { flow.i = 0; ui.order = null; flow.step++; render(); } },
     mic: () => onMic(),
     skipWord: () => advanceWord(),
     showSample: () => { ui.showSample = true; render(); },
@@ -680,7 +772,7 @@
     fbNext: () => {
       if (fb.step === "words") {
         // 60점 미만이면 이 단어를 재훈련 목록에 넣어서 끝에 한 번 더 해요
-        if (fb.mainScore < RETRAIN_BELOW && !flow.redoList) { flow.redo = flow.redo || []; if (!flow.redo.includes(flow.i)) flow.redo.push(flow.i); }
+        if (fb.mainScore < RETRAIN_BELOW && !flow.redoList && !fb.check) { flow.redo = flow.redo || []; if (!flow.redo.includes(flow.i)) flow.redo.push(flow.i); }
         advanceWord();
       } else { ui = {}; go("learn"); setTimeout(nextStep, 0); }
     },
@@ -701,7 +793,7 @@
     }
   };
   function advanceWord() {
-    const sym = flow.practice ? flow.sound : flowStage().sym, n = C.sounds[sym].words.length;
+    const sym = flow.practice ? flow.sound : flowStage().sym, n = snd(sym).words.length;
     ui = {};
     if (flow.redoList) {
       // 재훈련 차례
@@ -724,5 +816,5 @@
 
   // ---------- 시작 ----------
   Promise.all([fetch(CFG.contentUrl).then(r => r.json()), Store.bootstrap()]).then(([j]) => { C = j; render(); })
-    .catch(() => { app.innerHTML = '<div class="screen"><h1>콘텐츠를 불러오지 못했어요</h1><p class="note">content/day01-10.json 파일이 있는지 확인해 주세요.</p></div>'; });
+    .catch(() => { app.innerHTML = `<div class="screen"><h1>콘텐츠를 불러오지 못했어요</h1><p class="note">${esc(CFG.contentUrl)} 파일이 있는지 확인해 주세요.</p></div>`; });
 })();

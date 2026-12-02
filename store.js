@@ -97,6 +97,7 @@
     setStartDate(date) { const l = this.current(); l.startDate = date; save(); pushState(); },
 
     dayState(n) { const l = this.current(); return l.days[n] || (l.days[n] = { stages: {} }); },
+    setDayInfo(n, key, val) { this.dayState(n)[key] = val; save(); pushState(); },
     completeStage(n, stage) { this.dayState(n).stages[stage] = true; save(); pushState(); },
     completeDay(n) { const d = this.dayState(n); d.completedAt = today(); save(); pushState(); },
     isDayDone(n) { const l = this.current(); return !!(l.days[n] && l.days[n].completedAt); },
