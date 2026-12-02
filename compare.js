@@ -50,12 +50,24 @@
     const v = f0.filter(Boolean).sort((p, q) => p - q);
     if (v.length < 3) return f0.map(() => null);
     const med = v[Math.floor(v.length / 2)];
-    const out = f0.map(f => (f ? 12 * Math.log2(f / med) : null));
-    // 튀는 값(옥타브 오류) 버리고 3칸 평균으로 부드럽게
-    return out.map((s, i) => {
-      if (s == null || Math.abs(s) > 9) return null;
-      const w = [out[i - 1], s, out[i + 1]].filter(z => z != null && Math.abs(z) <= 9);
-      return w.reduce((p, q) => p + q, 0) / w.length;
+    // 튀는 값(옥타브 오류)은 버려요
+    const raw = f0.map(f => { const s = f ? 12 * Math.log2(f / med) : null; return s != null && Math.abs(s) <= 9 ? s : null; });
+    const known = raw.map((s, i) => (s == null ? -1 : i)).filter(i => i >= 0);
+    if (known.length < 2) return f0.map(() => null);
+    // 끊긴 곳(자음·쉬는 곳)은 앞뒤 높이를 이어서 선이 끊기지 않게 해요
+    const filled = raw.slice();
+    for (let i = 0; i < filled.length; i++) {
+      if (filled[i] != null) continue;
+      const prev = known.filter(k => k < i).pop(), next = known.find(k => k > i);
+      if (prev == null) filled[i] = raw[next];
+      else if (next == null) filled[i] = raw[prev];
+      else filled[i] = raw[prev] + (raw[next] - raw[prev]) * (i - prev) / (next - prev);
+    }
+    // 7칸 평균으로 부드럽게
+    return filled.map((_, i) => {
+      let sum = 0, n = 0;
+      for (let k = i - 3; k <= i + 3; k++) if (k >= 0 && k < filled.length) { sum += filled[k]; n++; }
+      return sum / n;
     });
   }
 
