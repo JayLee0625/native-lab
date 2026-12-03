@@ -6,7 +6,7 @@
     const buf = src instanceof Blob ? await src.arrayBuffer() : await (await fetch(src)).arrayBuffer();
     const AC = window.AudioContext || window.webkitAudioContext;
     const ac = new AC();
-    const audio = await new Promise((res, rej) => ac.decodeAudioData(buf.slice(0), res, rej));
+    const audio = await new Promise((res, rej) => { const q = ac.decodeAudioData(buf.slice(0), res, rej); if (q && q.catch) q.catch(() => {}); });
     ac.close && ac.close();
     const off = new OfflineAudioContext(1, Math.ceil(audio.duration * RATE), RATE);
     const s = off.createBufferSource(); s.buffer = audio; s.connect(off.destination); s.start();
@@ -43,6 +43,18 @@
     const e = env.slice(a, b + 1).map(v => v / peak);
     for (let k = a; k <= b; k++) f0.push(env[k] > th ? pitchOf(x, k * HOP) : 0);
     return { env: e, f0, seconds: (b - a + 1) * HOP / RATE };
+  }
+
+  // 자르지 않은 음높이·크기 기록 (20ms 간격, 녹음 시작 = 0) : 단어 시간과 맞춰 억양을 채점할 때 써요
+  async function track(src) {
+    const x = await decode(src), env = [], f0 = [];
+    for (let o = 0; o + WIN <= x.length; o += HOP) {
+      let s = 0; for (let i = 0; i < WIN; i++) s += x[o + i] * x[o + i];
+      env.push(Math.sqrt(s / WIN));
+    }
+    const th = Math.max(...env, 1e-6) * 0.08;
+    env.forEach((v, k) => f0.push(v > th ? pitchOf(x, k * HOP) : 0));
+    return { f0, env, hopMs: 1000 * HOP / RATE };
   }
 
   // 음높이를 그 사람 평소 높이 기준 반음 단위로 바꿔요 (남녀 목소리 차이를 없애려고)
@@ -125,5 +137,5 @@
     return `${speed} (${mine.seconds.toFixed(1)}초 / 원어민 ${native.seconds.toFixed(1)}초). ${tone}.`;
   }
 
-  window.Compare = { analyze, svg, summary };
+  window.Compare = { analyze, track, svg, summary };
 })();

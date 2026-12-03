@@ -314,16 +314,68 @@
     // 문장 점수
     //  1·2단계: 정확도 35, 연음 20, 억양 25, 유창성 20
     //  3단계(연음 중심): 연음 50, 억양 25, 유창성 15, 정확도 10. 정확도는 연음으로 빠지는 소리를 빼고 계산해요.
+    // 억양 채점: 단어 시간(Azure) + 녹음의 음높이(Compare.track)로 초점 단어·끝 방향·음높이 폭을 봐요
+    tone(result, track, tone, tokens) {
+      if (!track || !tone || !result || !result.NBest) return null;
+      const W = result.NBest[0].Words || [], hop = track.hopMs || 20;
+      const voiced = track.f0.filter(Boolean).sort((a, b) => a - b);
+      if (voiced.length < 5) return null;
+      const med0 = voiced[voiced.length >> 1];
+      const st = track.f0.map(f => { const v = f ? 12 * Math.log2(f / med0) : null; return v != null && Math.abs(v) <= 12 ? v : null; });
+      const emax = Math.max(...track.env, 1e-6);
+      const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const segs = tokens.map((tk, i) => {
+        const w = W[i]; if (!w || !w.Duration) return null;
+        const a = Math.max(0, Math.floor(w.Offset / 1e4 / hop)), b = Math.min(st.length - 1, Math.ceil((w.Offset + w.Duration) / 1e4 / hop));
+        if (b < a) return null;
+        const v = st.slice(a, b + 1).filter(x => x != null);
+        return { a, b, v, e: Math.max(...track.env.slice(a, b + 1)) / emax, ms: w.Duration / 1e4 };
+      });
+      const syl = ipa => ((ipa || "").match(/[aeiouæɑɔəɚɝɛɪʊʌ]+/g) || []).length || 1;
+      const feat = segs.map((g, i) => g && g.v.length ? { p: Math.max(...g.v), e: g.e, d: Math.log(g.ms / syl(tokens[i].ipa)) } : null);
+      // 흩어짐이 아주 작을 때(평평하게 읽을 때) 작은 차이가 부풀지 않도록 최소 폭을 둬요
+      const FLOOR = { p: 1, e: 0.1, d: 0.15 };
+      const z = k => { const xs = feat.filter(Boolean).map(f => f[k]); const m = mean(xs), sd = Math.max(FLOOR[k], Math.sqrt(mean(xs.map(x => (x - m) ** 2)))); return f => (f[k] - m) / sd; };
+      const ok = feat.filter(Boolean).length >= 2;
+      const zp = ok && z("p"), ze = ok && z("e"), zd = ok && z("d");
+      const prom = feat.map(f => f && ok ? zp(f) + 0.7 * ze(f) + 0.5 * zd(f) : null);
+      const fset = new Set(tone.focus || []);
+      const others = prom.filter((p, i) => p != null && !fset.has(i)).sort((a, b) => a - b);
+      const all = prom.filter(p => p != null).sort((a, b) => a - b);
+      const ref = others.length ? others[others.length >> 1] : all.length ? all[all.length >> 1] : null;
+      const focus = (tone.focus || []).map(at => ({ at, hit: prom[at] == null || ref == null ? null : prom[at] > ref + 0.3 }));
+      const ends = (tone.ends || []).map(x => {
+        const g = segs[x.at]; let v = g ? g.v : [];
+        if (v.length < 4 && segs[x.at - 1]) v = segs[x.at - 1].v.concat(v);
+        if (v.length < 4) return { at: x.at, dir: x.dir, got: null, hit: null };
+        const n = Math.max(1, Math.floor(v.length / 3)), first = mean(v.slice(0, n)), last = mean(v.slice(-n));
+        const pv = segs[x.at - 1] && segs[x.at - 1].v.length ? mean(segs[x.at - 1].v) : first;
+        const diff = last - first, step = last - pv;
+        const got = diff >= 0.8 || (diff > 0.3 && step >= 2) ? "up" : diff <= -0.8 || (diff < -0.3 && step <= -2) ? "down" : "flat";
+        return { at: x.at, dir: x.dir, got, hit: got === x.dir };
+      });
+      const span = segs.filter(Boolean), sv = span.length ? st.slice(span[0].a, span[span.length - 1].b + 1).filter(x => x != null).sort((a, b) => a - b) : [];
+      const range = sv.length >= 5 ? +(sv[Math.floor(sv.length * 0.9)] - sv[Math.floor(sv.length * 0.1)]).toFixed(2) : null;
+      return { focus, ends, range };
+    },
     sentenceScore(result, links, opt) {
       opt = opt || {};
       const pa = result.NBest[0].PronunciationAssessment;
       const linkPct = links.length ? links.reduce((a, l) => a + (l.score != null ? l.score : l.broken ? 0 : 100), 0) / links.length : 100;
       let accuracy = pa.AccuracyScore;
-      if (opt.linkFocus && opt.items) {
+      if ((opt.linkFocus || opt.toneFocus) && opt.items) {
         const kept = opt.items.filter(x => !x.relaxed);
         if (kept.length) accuracy = Math.round(kept.reduce((a, x) => a + x.score, 0) / kept.length);
       }
       const parts = { accuracy, linking: Math.round(linkPct), prosody: pa.ProsodyScore || 0, fluency: pa.FluencyScore || 0 };
+      if (opt.toneFocus) {
+        // 4단계: 억양(초점·끝 방향 70% + 음높이 폭 30%)이 중심, 억양 기록이 없으면 Azure 운율 점수로 대신해요
+        const t = opt.tone, tp = t && t.tonePct != null ? t.tonePct : null;
+        parts.intonation = tp != null ? Math.round(0.7 * tp + 0.3 * (t.rangePct != null ? t.rangePct : tp)) : Math.round(parts.prosody);
+        parts.total = Math.round(parts.intonation * .45 + parts.prosody * .15 + parts.fluency * .15 + parts.accuracy * .15 + parts.linking * .10);
+        parts.toneFocus = true; parts.linkFocus = false;
+        return parts;
+      }
       const w = opt.linkFocus ? { accuracy: .10, linking: .50, prosody: .25, fluency: .15 } : { accuracy: .35, linking: .20, prosody: .25, fluency: .20 };
       parts.total = Math.round(parts.accuracy * w.accuracy + parts.linking * w.linking + parts.prosody * w.prosody + parts.fluency * w.fluency);
       parts.linkFocus = !!opt.linkFocus;

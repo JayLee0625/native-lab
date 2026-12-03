@@ -193,3 +193,13 @@ h1, h2, h3 { margin: 0; font-weight: 900; text-wrap: balance; }
 .natlk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; border-radius: 12px; background: var(--l-bg); color: var(--l); font-size: 13px; font-weight: 700; }
 .natlk b { font-size: 20px; }
 .natlk small { flex-basis: 100%; font-size: 12px; font-weight: 600; color: var(--ink); }
+/* 4단계 억양 표시 */
+.ko-big { font-size: 22px; font-weight: 800; line-height: 1.45; word-break: keep-all; }
+.fw { font-weight: 900; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-color: var(--l); }
+.fw.ok { text-decoration-color: var(--main); }
+.fw.bad { text-decoration-color: var(--c); }
+.arr { display: inline-block; margin-left: .06em; color: var(--l); font-family: var(--en); font-weight: 900; }
+.arr.ok { color: var(--main); }
+.arr.bad { color: var(--c); }
+.brk { display: inline-block; margin: 0 .12em; color: var(--mut); font-weight: 700; }
+.tip .fw { text-decoration-thickness: 2px; text-underline-offset: 3px; }
