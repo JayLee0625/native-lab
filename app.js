@@ -83,9 +83,11 @@
   let autoCache = null;
   function snd(sym) {
     const s = C.sounds[sym]; if (!s || s.mode !== "auto") return s;
-    const l = L(), key = l ? l.name : "";
-    if (!autoCache || autoCache.key !== key) autoCache = { key, s: buildAuto(s, l) };
-    return autoCache.s;
+    // 자음 약점·모음 약점을 따로 기억해요 (예전엔 하나만 기억해서 모음 약점에 자음이 나왔어요)
+    const l = L(), key = (l ? l.name : "") + "|" + sym;
+    if (!autoCache || autoCache.lk !== (l ? l.name : "")) autoCache = { lk: l ? l.name : "", m: {} };
+    if (!autoCache.m[key]) autoCache.m[key] = buildAuto(s, l);
+    return autoCache.m[key];
   }
   // 오류 기록에서 가장 자주 틀린 자음을 골라 '약점' 소리를 만들어요
   function buildAuto(base, l) {
@@ -990,7 +992,8 @@
       let inner = `<span>${day}</span>`;
       if (done[k]) inner += ICON.ticket(22, 17, true);
       else if (plan[k]) { const dd = dayData(plan[k]); inner += `<small style="color:var(--c)">${dd ? esc(lab(dd.consonant).split("·")[0]) : "D" + plan[k]}</small>`; }
-      cells.push(`<div class="${cls}">${inner}</div>`);
+      const pn = done[k] || plan[k];
+      cells.push(pn && dayData(pn) ? `<button type="button" class="${cls} tap" data-act="dayPeek" data-n="${pn}" aria-label="${dt.getMonth() + 1}월 ${day}일 Day ${pn} 미리보기">${inner}</button>` : `<div class="${cls}">${inner}</div>`);
     }
     const od = overdue();
     return `<div class="screen">
@@ -1001,8 +1004,69 @@
         <div class="cal">${WD.map(w => `<div class="h">${w}</div>`).join("")}${cells.join("")}</div>
         <div class="legend"><span>${ICON.ticket(16, 13, true)} 도장 받은 날</span><span><b style="color:var(--main)">□</b> 오늘</span><span><b style="color:var(--c)">s</b> 예정 소리</span></div>
       </div>
-      <p class="note">오늘 할 Day는 날짜가 아니라 다음 미완료 Day예요. 하루 빠지면 예정이 하루씩 뒤로 밀려요. 계획 날짜는 시작일 ${esc(L().startDate)} 기준이에요.</p>
-    </div>${tabs("schedule")}`;
+      <p class="note">날짜를 누르면 그날 공부할 내용을 미리 볼 수 있어요. 오늘 할 Day는 날짜가 아니라 다음 미완료 Day예요. 하루 빠지면 예정이 하루씩 뒤로 밀려요. 계획 날짜는 시작일 ${esc(L().startDate)} 기준이에요.</p>
+    </div>${tabs("schedule")}${ui.dayPeek ? dayPeekHTML(ui.dayPeek) : ""}`;
+  }
+
+  // ---------- 날짜 미리보기 카드 ----------
+  function dayPeekHTML(n) {
+    const day = dayData(n); if (!day) return "";
+    const st = L().days[n] || {}, done = !!st.completedAt, mr = mockRule(n), cr = !mr && stageCheckRule(n);
+    const typeLab = day.dayType ? C.meta.dayTypeLabels[day.dayType] : "";
+    const say = (t, label) => `<button class="chip" style="flex:none;min-height:36px;padding:0 10px" data-act="say" data-text="${esc(t)}" aria-label="${esc(label || "원어민 듣기")}"><span style="color:var(--c)">${ICON.play}</span></button>`;
+    // 오늘의 포인트
+    const pts = [];
+    const cons = C.sounds[day.consonant];
+    if (cons && cons.mode === "auto") { const g = members(day.consonant); pts.push(["약점 소리", `${g.map(esc).join(", ")} <span class="mut" style="font-size:12px">· 지금 기록 기준이라 그날 기록에 따라 바뀔 수 있어요</span>`]); }
+    else if (day.consonant) pts.push(["자음", esc(lab(day.consonant))]);
+    if (day.vowel) { const vs = C.sounds[day.vowel]; pts.push(["모음", vs && vs.mode === "auto" ? `${members(day.vowel).map(esc).join(", ")} <span class="mut" style="font-size:12px">· 기록에 따라 바뀔 수 있어요</span>` : esc(lab(day.vowel))]); }
+    if (day.tone) pts.push(["억양", esc(toneLab(day.tone))]);
+    else if (day.linking) pts.push(["연음", esc(linkLabel(day))]);
+    const at = day.answerType && ansType(day.answerType);
+    if (at) pts.push(["답변 유형", `${esc(at.label)}${at.how ? ` <span class="mut" style="font-size:12px">· ${esc(at.how)}</span>` : ""}`]);
+    const ptHTML = pts.map(([k, v]) => `<div style="display:flex;gap:10px;font-size:14px;line-height:1.45"><b style="flex:none;min-width:64px;color:var(--mut);font-weight:700">${k}</b><span style="min-width:0">${v}</span></div>`).join("");
+    // 연습 문장
+    let body = "";
+    if (mr) {
+      const types = [...new Set(mr.questions.map(q => (ansType(q.type) || {}).label || q.type))];
+      body = `<div class="card" style="gap:8px;padding:14px"><b>실전처럼 보는 모의고사</b>
+        <span style="font-size:14px">${mr.total || mr.questions.length}문항 · 약 ${mr.minutes || 40}분 · 문항마다 ${mr.minSeconds || 60}초 이상</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${types.map(t => `<span class="tag l">${esc(t)}</span>`).join("")}</div>
+        <span class="mut" style="font-size:12px">실전 느낌을 위해 질문은 그날 처음 보게 했어요.</span></div>`;
+    } else {
+      const list = cr ? linkCheckSents(n) : daySentences(n);
+      body = `<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">연습 문장 ${list.length}개</b>${list.map(x => {
+        const tr = x.s.translation || "";
+        const roleLab = x.role === "weak" ? "약점 소리 문장 · 지금 기록 기준" : x.role === "review" ? `복습 · ${esc(x.note || "")}` : ROLE[x.role] || "";
+        return `<div class="card" style="gap:6px;padding:12px 14px;border-radius:16px"><div class="kv"><span class="tag ${x.role === "weak" ? "c" : x.role === "review" ? "v" : "l"}">${roleLab}</span>${say(x.s.text, "이 문장 원어민 듣기")}</div>
+          <div class="en" style="font-size:16px;font-weight:700;line-height:1.4">${esc(x.s.text)}</div>${tr ? `<span class="mut" style="font-size:13px">${esc(tr)}</span>` : ""}</div>`;
+      }).join("")}</div>`;
+    }
+    // 말하기 질문
+    const sp = !mr && day.speaking;
+    const spHTML = sp ? `<div class="card" style="gap:6px;padding:14px"><b style="font-size:15px">말하기 질문</b>
+      <div class="kv"><span class="en" style="font-size:15px;font-weight:700">${esc(sp.prompt)}</span>${say(sp.prompt, "질문 듣기")}</div>
+      <span class="mut" style="font-size:13px">${esc(sp.promptKo || "")}</span>
+      ${sp.sample ? (ui.peekSample ? `<div style="background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5"><span class="en">${esc(sp.sample)}</span></div><button class="chip" data-act="peekSample">모범 답변 접기</button>` : `<button class="chip" data-act="peekSample">모범 답변 펼쳐 보기</button>`) : ""}</div>` : "";
+    // 끝낸 날
+    let doneHTML = "";
+    if (done) {
+      const att = (L().attempts || []).filter(a => a.day === n && a.score != null && a.type === "sentence");
+      const best = att.length ? Math.max(...att.map(a => a.score)) : null;
+      const avg = att.length ? Math.round(att.reduce((a, b) => a + b.score, 0) / att.length) : null;
+      const mg = st.mockGrade;
+      doneHTML = `<div class="card" style="gap:6px;padding:14px;background:var(--v-bg);border-color:transparent"><b>${esc(st.completedAt)}에 도장 받았어요</b>
+        <span style="font-size:14px">${mg ? `예상 등급 ${esc(mg.level)} · 종합 ${mg.score}점` : best != null ? `문장 점수 최고 ${best}점 · 평균 ${avg}점` : "저장된 문장 점수가 없어요"}</span></div>
+        <button class="btn ghost" data-act="peekRedo" data-n="${n}">이 Day 다시 연습하기</button>`;
+    }
+    return `<div class="sheet-bg" data-act="peekClose"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Day ${n} 미리보기">
+        <div class="kv"><div style="display:flex;flex-direction:column;gap:2px"><span class="mut en" style="font-size:12px;font-weight:800">DAY ${n}${typeLab ? ` · ${esc(typeLab)}` : ""}</span><b style="font-size:19px">${esc(day.topic)}</b></div>
+          <button class="icon-btn" data-act="peekClose" aria-label="닫기">✕</button></div>
+        ${pts.length ? `<div class="card" style="gap:8px;padding:14px"><b style="font-size:15px">오늘의 포인트</b>${ptHTML}</div>` : ""}
+        ${body}${spHTML}${doneHTML}
+        <p class="note" style="margin:0">미리보기에서는 보고 듣기만 할 수 있어요. 공부는 순서대로 그날 해요.</p>
+      </div>`;
   }
 
 
@@ -1352,6 +1416,10 @@
     sentNext: () => { ui = {}; if (flow.sents && (flow.k || 0) < flow.sents.length - 1) { flow.k = (flow.k || 0) + 1; render(); } else nextStep(); },
     retrain: () => { const t = fbText(); ui = { tab: "sag" }; go("learn"); Tts.speak(t, 0.8); },
     goto: el => go(el.dataset.to),
+    dayPeek: el => { ui.dayPeek = +el.dataset.n; ui.peekSample = false; render(); },
+    peekClose: () => { ui.dayPeek = null; ui.peekSample = false; render(); },
+    peekSample: () => { ui.peekSample = !ui.peekSample; render(); },
+    peekRedo: el => { const n = +el.dataset.n; ui.dayPeek = null; startFlow(n); },
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },
     practice: el => startPractice(el.dataset.s),
     alTab: el => { alTab = el.dataset.tab; ui.alOpen = null; try { localStorage.setItem("nativelab.alTab", alTab); } catch (e) {} render(); },
@@ -1404,7 +1472,7 @@
   });
   // 메뉴 바깥을 누르거나 Esc를 누르면 메뉴를 닫아요
   document.addEventListener("click", e => { if (ui && ui.who && !e.target.closest(".who")) { ui.who = false; render(); } });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && ui && ui.who) { ui.who = false; render(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && ui && ui.who) { ui.who = false; render(); } else if (e.key === "Escape" && ui && ui.dayPeek) { ui.dayPeek = null; render(); } });
   app.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "newName") ACT.addName(); });
 
   // ---------- 시작 ----------
