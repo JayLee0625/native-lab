@@ -93,6 +93,40 @@
     return { mock: false, NBest: [nb] };
   }
 
+
+  // ---------- 자유 답변 채점 (모의고사용: 정답 문장 없이, 긴 녹음도 끝까지) ----------
+  async function assessFree(recording) {
+    if (!recording || !recording.blob) throw new Error("no-recording");
+    const t = await token();
+    if (!t.enabled) throw new Error(t.reason || "disabled");
+    if (t.usage && !t.usage.scoringOn) throw new Error("free-tier-used");
+    const S = await sdk();
+    const wav = await toWav(recording.blob);
+    const cfg = new S.PronunciationAssessmentConfig("", S.PronunciationAssessmentGradingSystem.HundredMark, S.PronunciationAssessmentGranularity.Word, false);
+    cfg.enableProsodyAssessment = true;
+    const rec = new S.SpeechRecognizer(speechConfig(S, t), S.AudioConfig.fromWavFileInput(wav.file));
+    cfg.applyTo(rec);
+    const segs = [];
+    rec.recognized = (_, e) => {
+      if (e.result.reason !== S.ResultReason.RecognizedSpeech) return;
+      try {
+        const j = JSON.parse(e.result.properties.getProperty(S.PropertyId.SpeechServiceResponse_JsonResult)), nb = j.NBest && j.NBest[0];
+        if (!nb) return;
+        segs.push({ text: j.DisplayText || nb.Display || "", pa: nb.PronunciationAssessment || {},
+          words: (nb.Words || []).map(w => ({ w: w.Word, acc: w.PronunciationAssessment ? w.PronunciationAssessment.AccuracyScore : null, err: w.PronunciationAssessment ? w.PronunciationAssessment.ErrorType : null })) });
+      } catch (err) {}
+    };
+    await new Promise((res, rej) => {
+      rec.sessionStopped = () => res();
+      rec.canceled = (_, e) => (e.reason === S.CancellationReason.Error ? rej(new Error("azure-" + e.errorDetails)) : res());
+      rec.startContinuousRecognitionAsync(() => {}, rej);
+    });
+    try { await new Promise(r => rec.stopContinuousRecognitionAsync(r, r)); } catch (e) {}
+    rec.close();
+    Store.addUsage(wav.seconds, 0);
+    return { segs, seconds: wav.seconds };
+  }
+
   // ---------- 원어민 음성 ----------
   const cache = new Map();
   let player = null;
@@ -127,5 +161,6 @@
   function stop() { if (player) player.pause(); }
 
   window.AzureAssess = assess;
+  window.AzureFree = assessFree;
   window.AzureTts = { speak, audioUrl, stop, token, preload: sdk, lastUsage: () => (tok && tok.usage) || null };
 })();

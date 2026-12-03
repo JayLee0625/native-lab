@@ -113,6 +113,13 @@
   function isCheck(sym) { return !!(C.sounds[sym] && C.sounds[sym].mode === "check"); }
   const modeTag = sym => { const m = C.sounds[sym] && C.sounds[sym].mode; return m ? C.meta.dayTypeLabels[m] + " · " : ""; };
   function checkResult(n) {
+    const mr = mockRule(n);
+    if (mr) {
+      const info = Store.dayState(n).mock || {}, qs = mr.questions;
+      const done = qs.filter(q => info[q.no]), long = done.filter(q => info[q.no].seconds >= mr.minSeconds);
+      const total = done.reduce((a, q) => a + info[q.no].seconds, 0);
+      return { mock: true, rule: mr, info, qs, done, long, total, avg: done.length ? Math.round(total / done.length) : 0, passed: done.length === qs.length && long.length === qs.length };
+    }
     const tr = toneCheckRule(n);
     if (tr) {
       const info = Store.dayState(n).toneCheck || {}, all = tr.sentences.map(x => x.rule);
@@ -187,7 +194,7 @@
     if (flow && flow.sents && flow.sents[flow.k || 0]) return flow.sents[flow.k || 0];
     const d = dayData(flow.day); return { s: Object.assign({ translation: d.translation }, d.sentence), day: d.day, role: "core", targets: dayTargets(d.day) };
   }
-  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장", check: "점검 문장" };
+  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장", check: "점검 문장", al: "AL 문장" };
   // 3단계(글자 가리고 말하기): 첫 글자만 보여 주고 나머지는 가려요
   function hiddenHTML(sent) {
     return sent.tokens.map((tk, i) => {
@@ -200,6 +207,8 @@
   function linkCheckRule(n) { const d = dayData(n); return d && d.stageCheck && d.stageCheck.type === "linking" ? d.stageCheck : null; }
   function toneCheckRule(n) { const d = dayData(n); return d && d.stageCheck && d.stageCheck.type === "tone" ? d.stageCheck : null; }
   function stageCheckRule(n) { return linkCheckRule(n) || toneCheckRule(n); }
+  function mockRule(n) { const d = dayData(n); return d && d.stageCheck && d.stageCheck.type === "mock" ? d.stageCheck : null; }
+  const ansType = k => (C.answerTypes && C.answerTypes[k]) || null;
   function linkCheckSents(n) { const r = stageCheckRule(n); return r.sentences.map(x => ({ s: x, day: n, role: "check", targets: [], note: x.rule })); }
   const toneLab = k => (C.intonationTypes && C.intonationTypes[k] ? C.intonationTypes[k].label : k);
 
@@ -270,7 +279,7 @@
   function stageOrder(day) { const st = sym => isCheck(sym) ? ["card", "words"] : ["card", "listen", "words"]; return [
     { key: "consonant", label: "자음", sym: day.consonant, cls: "c", steps: st(day.consonant) },
     { key: "vowel", label: "모음", sym: day.vowel, cls: "v", steps: st(day.vowel) },
-    day.tone ? { key: "linking", label: "억양", sym: "↗", cls: "l", steps: ["sentence", "speaking"] } : { key: "linking", label: "연음", sym: "‿", cls: "l", steps: ["sentence", "speaking"] }
+    day.answerType ? { key: "linking", label: "답변", sym: "A", cls: "l", steps: ["sentence", "speaking"] } : day.tone ? { key: "linking", label: "억양", sym: "↗", cls: "l", steps: ["sentence", "speaking"] } : { key: "linking", label: "연음", sym: "‿", cls: "l", steps: ["sentence", "speaking"] }
   ]; }
   function vHome() {
     const l = L(), n = Store.nextDay(CFG.totalDays), day = n ? dayData(n) : null, t = todayD();
@@ -285,7 +294,7 @@
     const st = streak(), od = overdue();
     let main;
     if (!day) {
-      main = `<div class="card"><h2 style="font-size:20px">Day ${n || CFG.totalDays} 콘텐츠 준비 중</h2><p class="note">지금은 Day 1~${C.days.length}까지 들어 있어요. 다음 콘텐츠가 추가되면 여기서 바로 이어져요.</p><a class="btn ghost" href="#practice">연습 탭에서 복습하기</a></div>`;
+      main = !n && C.days.length >= CFG.totalDays ? `<div class="card"><h2 style="font-size:20px">120일 과정을 모두 마쳤어요!</h2><p class="note">이제 OPIc AL 코너에서 주제별·핵심별 문장과 실전 모의 테스트로 마무리해요.</p></div>${alEntry()}` : `<div class="card"><h2 style="font-size:20px">Day ${n || CFG.totalDays} 콘텐츠 준비 중</h2><p class="note">지금은 Day 1~${C.days.length}까지 들어 있어요. 다음 콘텐츠가 추가되면 여기서 바로 이어져요.</p><a class="btn ghost" href="#practice">연습 탭에서 복습하기</a></div>`;
     } else {
       const ds = Store.dayState(n).stages, stages = stageOrder(day);
       const curIdx = stages.findIndex(s => !ds[s.key]);
@@ -331,10 +340,14 @@
     flow = { practice: true, sound, step: 0, i: 0 }; ui = {}; go("learn");
   }
   function flowStage() {
+    if (flow.al) return { key: "al", label: "AL", sym: "AL", cls: "l", steps: ["sentence"] };
+    if (flow.test) return { key: "test", label: "모의", sym: "T", cls: "l", steps: ["test"] };
     if (flow.practice) return { key: "practice", label: C.sounds[flow.sound].kind === "consonant" ? "자음" : "모음", sym: flow.sound, cls: C.sounds[flow.sound].kind === "consonant" ? "c" : "v", steps: ["words"] };
     return stageOrder(dayData(flow.day))[flow.si];
   }
   function flowProgress() {
+    if (flow.al) return { done: flow.k || 0, total: flow.sents.length };
+    if (flow.test) return { done: Math.max(0, Math.min(flow.q || 0, 14)), total: 15 };
     if (flow.practice) return { done: flow.i, total: snd(flow.sound).words.length };
     const st = stageOrder(dayData(flow.day)); let done = 0, total = 0;
     st.forEach((s, i) => { total += s.steps.length; if (i < flow.si) done += s.steps.length; });
@@ -342,13 +355,14 @@
   }
   function flowHeader() {
     const p = flowProgress();
-    return `<div class="bar"><a class="icon-btn" href="#${flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
+    return `<div class="bar"><a class="icon-btn" href="#${flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
       <div class="flowbar" aria-label="${p.total}단계 중 ${p.done + 1}번째">${Array.from({ length: p.total }, (_, i) => `<span class="${i <= p.done ? "on" : ""}"></span>`).join("")}</div></div>`;
   }
   function nextStep() {
     const s = flowStage();
     flow.i = 0; ui = {};
     if (flow.practice) { go("practice"); return; }
+    if (flow.al || flow.test) { go("al"); return; }
     if (flow.step < s.steps.length - 1) { flow.step++; render(); return; }
     Store.completeStage(flow.day, s.key);
     if (flow.si < 2) { flow.si++; flow.step = 0; render(); return; }
@@ -358,7 +372,7 @@
   function vLearn() {
     const s = flowStage(), step = s.steps[flow.step];
     const sound = flow.practice ? flow.sound : s.sym;
-    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking })[step](s, sound)}</div>`;
+    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking, test: vTest })[step](s, sound)}</div>`;
   }
 
   function vCard(s, sym) {
@@ -431,13 +445,16 @@
     const day = dayData(flow.day), e = curSent(), s = e.s, N = flow.sents ? flow.sents.length : 1, k = flow.k || 0, plan = planFor(day.day);
     const once = (e.role === "review" || e.role === "weak") && flow.scored && flow.scored[k];
     const lt = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t]).filter(Boolean)[0];
-    const ko = plan.mode === "korean", hide = plan.mode === "hide" && !ui.peek, koHide = ko && !ui.peek;
+    const ko = plan.mode === "korean" || plan.mode === "chunk" || plan.mode === "answer", chunk = plan.mode === "chunk" || plan.mode === "answer", hide = plan.mode === "hide" && !ui.peek, koHide = ko && !ui.peek;
     const ltypes = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t] ? C.linkingTypes[t].label : t);
     const linkTag = s.links.length ? `<span class="tag l">연음 ${esc(hide || koHide ? ltypes.join(", ") : s.links.map(l => l.display).join(", "))}</span>` : "";
     const ttype = s.tone ? (e.role === "check" ? e.note : e.role === "core" || e.role === "new" ? day.tone : null) : null;
     const it = ttype && C.intonationTypes ? C.intonationTypes[ttype] : null;
-    const toneTag = s.tone ? `<span class="tag l">억양 ${esc(it ? it.label : "힘·끝 방향")}</span>` : "";
-    const tags = e.role === "core"
+    const at = (e.role === "core" || e.role === "new") && day.answerType ? ansType(day.answerType) : null;
+    const toneTag = at ? `<span class="tag l">${esc(at.label)}</span>` : s.tone ? `<span class="tag l">억양 ${esc(it ? it.label : "힘·끝 방향")}</span>` : "";
+    const ask = e.role === "al" ? alSkill(s.skill) : null;
+    const tags = e.role === "al" ? `<span class="tag v">${esc(alTopic(s.topic).label)}</span><span class="tag l">${esc(ask.label)}</span>`
+      : e.role === "core"
       ? (day.tone ? `${toneTag}${linkTag}` : `<span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span>${linkTag}`)
       : e.role === "check" ? (s.tone ? `<span class="tag c">규칙 ${esc(toneLab(e.note))}</span>` : `<span class="tag c">규칙 ${esc((C.linkingTypes[e.note] || { label: e.note === "V+V" ? "모음+모음" : e.note }).label)}</span>`)
       : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${toneTag}${linkTag}`;
@@ -453,14 +470,18 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tags}${peekBtn}</div></div>`;
     const tr = e.role === "check" ? stageCheckRule(day.day) : null;
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${e.role === "check" ? (tr && tr.type === "tone" ? "억양 점검 문장" : "연음 점검 문장") : ROLE[e.role] || "문장"} · DAY ${day.day}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${e.role === "check" ? (tr && tr.type === "tone" ? "억양 점검 문장" : "연음 점검 문장") : ROLE[e.role] || "문장"}${e.role === "al" ? ` · ${esc(flow.alTitle)}` : ` · DAY ${day.day}`}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
       <div class="sentdots" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < k ? "done" : i === k ? "on" : ""}"></i>`).join("")}</div>
       ${card}
       ${plan.mode === "hide" && k === 0 ? `<div class="tip"><b>글자 가리고 말하기</b> 원어민 소리를 듣고 첫 글자와 뜻만 보고 말해요. 막히면 '글자 잠깐 보기'.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
-      ${ko && k === 0 ? `<div class="tip"><b>한국어 보고 말하기</b> 한국어 뜻만 보고 영어로 말해요. 막히면 원어민 소리를 듣거나 '영어 보기'. 영어에서 <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
+      ${ask ? `<div class="tip"><b>${esc(ask.label)}</b> ${esc(ask.how)}<span class="frames">${ask.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>` : ""}
+      ${ask && k === 0 ? `<div class="tip"><b>AL 문장 연습</b> 한국어를 보고 영어로 통째로 말해요. 막히면 '영어 보기'. <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요. 점수는 진도에 영향을 주지 않고, 문장마다 가장 좋은 점수가 남아요.</div>` : ""}
+      ${chunk && k === 0 && !ask ? `<div class="tip"><b>${plan.mode === "answer" ? "통째로 말하기" : "OPIc 답변 조각"}</b> ${plan.mode === "answer" ? "답변 조각을 멈추지 않고 통째로 이어 말해요." : "3~4문장을 한 덩어리로 이어 말해요."} 한국어를 보고 영어로 말하고, 막히면 '영어 보기'. <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요.${N > 1 ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
+      ${ko && !chunk && k === 0 ? `<div class="tip"><b>한국어 보고 말하기</b> 한국어 뜻만 보고 영어로 말해요. 막히면 원어민 소리를 듣거나 '영어 보기'. 영어에서 <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
       ${e.role === "check" && k === 0 ? (tr && tr.type === "tone" ? `<div class="tip"><b>${tr.stage}단계 억양 점검</b> 억양 규칙 ${tr.sentences.length}가지를 한 문장씩 말해요. 힘줄 단어·끝 방향을 ${tr.passTone}% 이상 맞히고, 음높이 폭이 원어민의 ${tr.passRange}% 이상이면 통과예요. 다시 하면 더 좋은 기록으로 바뀌어요.</div>`
         : `<div class="tip"><b>3단계 연음 점검</b> 연음 규칙 10가지를 한 문장씩 말해요. 문장 점수 평균이 ${linkCheckRule(day.day).passAvg}점 이상이면 통과예요. 다시 하면 더 좋은 점수로 기록돼요.</div>`) : ""}
-      ${it ? `<div class="tip"><b>${esc(it.label)}</b> ${esc(it.how)}${it.example ? ` <span class="en mut">예: ${esc(it.example)}</span>` : ""}</div>` : lt && k === 0 && !ko ? `<div class="tip"><b>${esc(lt.label)}</b> ${esc(lt.how)}</div>` : ""}
+      ${at ? `<div class="tip"><b>${esc(at.label)}</b> ${esc(at.how)}<span class="frames">${at.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>`
+        : it && !day.answerType ? `<div class="tip"><b>${esc(it.label)}</b> ${esc(it.how)}${it.example ? ` <span class="en mut">예: ${esc(it.example)}</span>` : ""}</div>` : lt && k === 0 && !ko ? `<div class="tip"><b>${esc(lt.label)}</b> ${esc(lt.how)}</div>` : ""}
       ${k === 0 && N > 1 && e.role !== "check" && plan.mode !== "hide" && !ko ? `<div class="tip"><b>오늘 문장 ${N}개</b> 새 문장 → 복습 → 약점 순서예요.${plan.label ? ` 이번 단계 연습 방식: ${esc(plan.label)}.` : ""}</div>` : ""}
       <div class="row"><button class="chip" data-act="say" data-text="${esc(s.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" data-act="say" data-text="${esc(s.text)}" data-rate="0.6">천천히</button></div>
       <button class="btn ghost" data-act="shadow" ${ui.shadowing || ui.recording || ui.busy ? "disabled" : ""}>${ui.shadow ? "다시 쉐도잉하기" : "쉐도잉: 원어민과 동시에 말하기"}</button>
@@ -471,13 +492,46 @@
         : micBlock(ui.shadow ? "이제 혼자 말해서 채점받기" : ko && koHide ? "한국어 보고 영어로 말하기" : "문장 전체를 말해보기") + mockBanner()}`;
   }
 
+  function vMock(day, mr) {
+    const qi = flow.q || 0, N = mr.questions.length;
+    if (!flow.mockStart) flow.mockStart = Date.now();
+    const min = Math.floor((Date.now() - flow.mockStart) / 60000), left = Math.max(0, mr.minutes - min);
+    if (qi >= N) {
+      const r = checkResult(day.day);
+      lastExam = flow;
+      const sec = q => (flow.mockSec || {})[q.no] || 0, gx = examResults(mr.questions, sec);
+      const rows = mr.questions.map((q, i) => `<div class="it" style="gap:8px;flex-wrap:wrap"><span class="mut en" style="width:24px;flex:none;font-weight:800">${q.no}</span><span style="flex:1;font-size:13px">${esc(q.topic)}<br><span class="mut en" style="font-size:12px">${esc(q.prompt)}</span></span>
+          <span class="tag ${sec(q) >= mr.minSeconds ? "v" : "c"}" style="flex:none">${sec(q) ? sec(q) + "초" : "건너뜀"}</span>${flow.recs && flow.recs[q.no] ? `<button class="chip" style="flex:none" data-act="testPlay" data-no="${q.no}" aria-label="${q.no}번 내 답변 듣기">${ICON.play}</button>` : ""}</div>${examQuestionExtra(q, gx.res ? gx.res[i] : null)}`).join("");
+      return `<div><span class="tag l">모의고사 · ${esc(day.topic)}</span></div>
+        <div class="card" style="gap:8px"><b style="font-size:18px">${N}문항을 다 봤어요!</b><span class="note">${r.done.length}문항 답함 · 평균 ${r.avg}초 · ${mr.minSeconds}초 이상 ${r.long.length}문항 · 걸린 시간 약 ${min}분</span></div>
+        ${gradeCard(mr.questions, sec, ov => Store.setDayInfo(day.day, "mockGrade", { level: ov.level, score: ov.score }))}
+        ${Object.keys(flow.mockSec || {}).length ? `<div class="card" style="gap:4px"><b>문항별 기록</b><div class="list">${rows}</div></div>` : ""}
+        <p class="note center" style="margin:0">추가 학습 버튼을 누르면 오늘 도장은 자동으로 받아져요.</p><button class="btn" data-act="finishDay">오늘 도장 받기</button>`;
+    }
+    const q = mr.questions[qi], at = ansType(q.type);
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">모의고사 ${qi + 1} / ${N} · ${esc(q.topic)}</span><span class="mut" style="font-size:13px;font-weight:800">${left}분 남음</span></div>
+      <div class="sentdots" aria-hidden="true">${mr.questions.map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "on" : ""}"></i>`).join("")}</div>
+      <div class="card"><div class="en" style="font-size:19px;font-weight:800;line-height:1.4">${esc(q.prompt)}</div>
+        ${ui.showKo ? `<div class="mut" style="font-size:14px">${esc(q.promptKo)}</div>` : ""}
+        <div class="row" style="justify-content:flex-start"><button class="chip" style="flex:none" data-act="say" data-text="${esc(q.prompt)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button><button class="chip" style="flex:none" data-act="mockKo">${ui.showKo ? "뜻 가리기" : "뜻 보기"}</button></div></div>
+      ${at ? `<div class="tip"><b>${esc(at.label)}</b> ${esc(at.how)}</div>` : ""}
+      ${qi === 0 && !ui.mockLast ? `<div class="tip"><b>실전처럼</b> 질문을 듣고 바로 답해요. 문항마다 ${mr.minSeconds}초 이상, 길면 2분까지 말해요. 4초 넘게 조용하면 다음 문항으로 넘어가요.</div>` : ""}
+      ${ui.mockLast ? `<p class="fbline" style="color:var(--main);margin:0">${esc(ui.mockLast)}</p>` : ""}
+      <div class="grow"></div>
+      ${micBlock("눌러서 답하기 (최대 2분 30초)")}
+      <button class="btn ghost" data-act="mockSkip" ${ui.recording || ui.busy ? "disabled" : ""}>이 문항 건너뛰기</button>`;
+  }
   function vSpeaking() {
-    const day = dayData(flow.day), sp = day.speaking;
+    const day = dayData(flow.day), sp = day.speaking, mr = mockRule(day.day);
+    if (mr && !flow.practice) return vMock(day, mr);
+    const at = day.answerType ? ansType(day.answerType) : null;
     return `
       <div><span class="tag l">말하기 적용 · ${esc(day.topic)}</span></div>
       <div class="card"><div class="en" style="font-size:20px;font-weight:800;line-height:1.35">${esc(sp.prompt)}</div><div class="mut" style="font-size:14px">${esc(sp.promptKo)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${sp.keyWords.map(k => `<span class="tag l en">${esc(k)}</span>`).join("")}</div>
       <button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(sp.prompt)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button></div>
+      ${at ? `<div class="tip"><b>${esc(at.label)} 답변 순서</b> ${esc(at.how)}<span class="frames">${at.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>` : ""}
       ${ui.showSample ? `<div class="card" style="gap:8px"><b style="font-size:13px">모범 답변</b><div class="en" style="font-size:16px;line-height:1.5">${esc(sp.sample)}</div><button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(sp.sample.replace(/___/g, "Jay"))}">${ICON.play} 듣기</button></div>` : `<button class="btn ghost" data-act="showSample">모범 답변 보기</button>`}
       <div class="grow"></div>
       ${ui.spoke ? `<p class="fbline" style="color:var(--main)">${ui.spoke}</p><button class="btn" data-act="finishDay">오늘 도장 받기</button>` : micBlock(sp.targetSeconds ? `${sp.targetSeconds}초 정도 이어서 말해보기` : "오늘 문장을 넣어서 30초 정도 답해보기")}`;
@@ -488,8 +542,11 @@
     const s = flowStage(), step = s.steps[flow.step];
     if (!ui.recording) {
       // 말이 끝나고 잠깐 조용하면 자동으로 멈추고 채점해요
-      const AUTO = { words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 90000, noSpeech: 10000 } };
+      const AUTO = { test: { silence: 6000, max: 150000, noSpeech: 15000 }, words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 90000, noSpeech: 10000 } };
       const auto = Object.assign({}, AUTO[step] || AUTO.sentence, { onEnd: why => autoStop(why) });
+      if (step === "sentence") { const nw = curSent().s.tokens.length; auto.max = Math.max(auto.max, nw * 700); if (nw > 14) auto.silence = 1600; }
+      if (step === "test") { auto.max = 150000; auto.silence = 6000; auto.noSpeech = 15000; }
+      else if (step === "speaking") { const d = dayData(flow.day), goal = d.speaking.targetSeconds || 60; auto.max = Math.max(auto.max, goal * 1000 + 30000); if (mockRule(flow.day)) { auto.max = 150000; auto.silence = 4000; } }
       try { await Recorder.start({ auto }); ui.recording = true; render(); }
       catch (e) { toast("마이크를 쓸 수 없어 녹음 없이 테스트 채점해요"); await finishRecording(null); }
       return;
@@ -558,6 +615,20 @@
   async function finishRecording(rec) {
     const s = flowStage(), step = s.steps[flow.step];
     ui.busy = true; render();
+    if (step === "test") { ui.busy = false; testAnswered(rec); return; }
+    if (step === "speaking" && mockRule(flow.day) && !flow.practice) {
+      ui.busy = false;
+      const mr = mockRule(flow.day), q = mr.questions[flow.q || 0], sec = rec ? Math.round(rec.seconds) : 0;
+      const info = Object.assign({}, Store.dayState(flow.day).mock || {}), prev = info[q.no];
+      if (rec && (!prev || sec >= prev.seconds)) info[q.no] = { seconds: sec };
+      Store.setDayInfo(flow.day, "mock", info);
+      Store.addAttempt({ type: "speaking", day: flow.day, seconds: sec, mock: true, q: q.no });
+      flow.mockSec = flow.mockSec || {}; flow.mockSec[q.no] = sec; if (rec) { flow.recs = flow.recs || {}; flow.recs[q.no] = rec.url; }
+      evalAnswer(q.no, rec);
+      ui.mockLast = !rec ? "녹음 없이 넘어갔어요." : sec < mr.minSeconds ? `${sec}초 답했어요. ${mr.minSeconds}초 이상이 목표예요.` : `${sec}초 답했어요. 좋아요!`;
+      flow.q = (flow.q || 0) + 1; ui.showKo = false;
+      render(); return;
+    }
     if (step === "speaking") {
       ui.busy = false;
       const sec = rec ? Math.round(rec.seconds) : 0;
@@ -598,7 +669,9 @@
     const tItems = items.filter(x => x.target);
     fb.verdict = tItems.some(x => x.verdict === "substitution") ? "substitution" : tItems.some(x => x.verdict === "unstable") ? "unstable" : "pass";
     fb.mainScore = step === "sentence" ? fb.score.total : Math.round(tItems.reduce((a, x) => a + x.score, 0) / Math.max(1, tItems.length));
-    Store.addAttempt({ type: step, day: flow.day || null, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
+    if (flow.al) { const id = curSent().s.id, best = Object.assign({}, Store.dayState(120).alBest || {});
+      if (!best[id] || fb.mainScore >= best[id]) { best[id] = fb.mainScore; Store.setDayInfo(120, "alBest", best); } }
+    Store.addAttempt({ type: step, day: flow.al ? null : flow.day || null, al: flow.al ? curSent().s.id : undefined, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
     // 3단계 연음 점검: 규칙별 문장 점수를 저장해요 (다시 하면 더 좋은 점수로)
     if (step === "sentence" && !flow.practice && curSent().role === "check" && toneCheckRule(flow.day)) {
       const rule = curSent().note, info = Object.assign({}, Store.dayState(flow.day).toneCheck || {}), prev = info[rule];
@@ -816,7 +889,7 @@
       ${day.dayType === "check" ? checkCard(n) : ""}
       <div class="card" style="gap:10px">
         <div class="sent sm">${sentenceHTML(day.sentence)}</div>
-        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">${day.tone ? "억양 " + esc(day.toneNote) : "연음 " + esc(linkLabel(day))}</span></div>
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">${day.answerType ? "답변 " + esc(day.answerNote) : day.tone ? "억양 " + esc(day.toneNote) : "연음 " + esc(linkLabel(day))}</span></div>
         <div class="kv"><span>전체 진도</span><span class="en" style="font-weight:900">${Math.max(0, prev)}% → ${p}%</span></div>
         <div class="prog"><i style="width:${p}%"></i></div>
       </div>
@@ -828,6 +901,17 @@
 
   function checkCard(n) {
     const r = checkResult(n);
+    if (r.mock) {
+      const col = r.passed ? "var(--main)" : "var(--c)";
+      const chip = q => { const x = r.info[q.no], ok = x && x.seconds >= r.rule.minSeconds;
+        return `<span class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:40px">${q.no}<span>${x ? x.seconds + "초" : "-"}</span></span>`; };
+      return `<div class="card" style="gap:10px;border-color:${col}">
+      <div class="kv"><b style="font-size:16px">${r.rule.final ? "최종 점검 결과" : "모의고사 결과"}</b><b class="en" style="font-size:18px;color:${col}">${r.done.length} / ${r.qs.length}</b></div>
+      <div class="stickers">${r.qs.map(chip).join("")}</div>
+      <div class="fbline" style="font-size:15px;color:${col}">${r.passed ? `${r.qs.length}문항을 모두 ${r.rule.minSeconds}초 이상 답했어요!` : r.done.length < r.qs.length ? `아직 ${r.qs.length - r.done.length}문항이 남았어요.` : `${r.rule.minSeconds}초가 안 된 문항이 ${r.qs.length - r.long.length}개예요.`}</div>
+      <span class="note" style="font-size:12px">${esc(r.rule.rule)}. 평균 ${r.avg}초. 말하기 단계를 다시 하면 더 긴 답으로 바뀌어요.</span>
+    </div>`;
+    }
     if (r.tone) {
       const chip = k => { const x = r.info[k], ok = x && x.tone >= r.rule.passTone && x.range >= r.rule.passRange;
         return `<span class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:64px">${esc(toneLab(k))}<span>${x ? x.tone + "%" : "-"}</span></span>`; };
@@ -921,6 +1005,202 @@
     </div>${tabs("schedule")}`;
   }
 
+
+  // ---------- OPIc AL 코너 ----------
+  const ALP = () => C.alPractice || null;
+  const alTopic = k => (ALP().topics.find(t => t.key === k) || { label: k });
+  const alSkill = k => ALP().skills[k] || { label: k, how: "", frames: [] };
+  let alTab = "topic";
+  try { alTab = localStorage.getItem("nativelab.alTab") || "topic"; } catch (e) {}
+  function alBest() { return Store.dayState(120).alBest || {}; }
+  function startAl(kind, key, from) {
+    const A = ALP(), items = A.items.filter(x => kind === "topic" ? x.topic === key : x.skill === key);
+    const title = kind === "topic" ? alTopic(key).label : alSkill(key).label;
+    flow = { al: true, alKind: kind, alKey: key, alTitle: title, day: 120, si: 2, step: 0, i: 0, k: Math.max(0, from || 0), scored: {},
+      sents: items.map(x => ({ s: x, day: 120, role: "al", targets: [], note: x.skill })) };
+    ui = {}; go("learn");
+  }
+  function alRow(x, i, kind, key, best) {
+    const b = best[x.id];
+    return `<button class="it" style="width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:8px 0" data-act="alGo" data-kind="${kind}" data-key="${esc(key)}" data-i="${i}">
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">${esc(x.translation)}</span><span class="mut" style="font-size:12px">${esc(kind === "topic" ? alSkill(x.skill).label : alTopic(x.topic).label)}</span></span>
+      <span class="tag ${b == null ? "" : b >= 80 ? "v" : "c"}" style="flex:none">${b == null ? "안 함" : b + "점"}</span></button>`;
+  }
+  function alGroupCard(kind, key, title, sub, extra, items, best) {
+    const done = items.filter(x => best[x.id] != null), avg = done.length ? Math.round(done.reduce((a, x) => a + best[x.id], 0) / done.length) : null;
+    const open = ui.alOpen === kind + ":" + key;
+    return `<div class="card" style="gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(title)}</b><span class="mut" style="font-size:12px;flex:none">${done.length}/${items.length}${avg != null ? ` · 평균 ${avg}점` : ""}</span></div>
+      ${sub}${extra || ""}
+      <div class="row"><button class="btn" style="flex:1" data-act="alGo" data-kind="${kind}" data-key="${esc(key)}" data-i="0">${items.length}문장 연습</button><button class="chip" style="flex:none" data-act="alOpen" data-k="${kind}:${esc(key)}">${open ? "목록 닫기" : "문장 목록"}</button></div>
+      ${open ? `<div class="list">${items.map((x, i) => alRow(x, i, kind, key, best)).join("")}</div>` : ""}
+    </div>`;
+  }
+  function vAl() {
+    const A = ALP();
+    if (!A) return `<div class="screen"><div class="top"><h1>OPIc AL</h1>${who()}</div><div class="card"><p class="note">AL 연습 콘텐츠가 아직 없어요.</p></div></div>${tabs("practice")}`;
+    const best = alBest(), tr = A.trend;
+    const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ["test", "모의 테스트"]].map(([k, l]) => `<button class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
+    const trend = `<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${tr.year} OPIc 출제 흐름</b><button class="chip" style="flex:none" data-act="alTrend">${ui.alTrend ? "접기" : "자세히"}</button></div>
+      <p class="note" style="margin:0">${esc(tr.summary)}</p>
+      ${ui.alTrend ? `<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${tr.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+        <p class="mut" style="margin:0;font-size:12px">참고: ${tr.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(" · ")}</p>` : ""}</div>`;
+    let body = "";
+    if (alTab === "topic") {
+      body = Object.entries(A.groups).map(([g, gl]) => {
+        const ts = A.topics.filter(t => t.group === g); if (!ts.length) return "";
+        return `<h2 style="font-size:16px;margin:8px 0 0">${esc(gl)}</h2>` + ts.map(t => alGroupCard("topic", t.key, t.label,
+          `<div class="en" style="font-size:14px;line-height:1.45">${esc(t.q)}</div><div class="mut" style="font-size:12px">${esc(t.qKo)}</div>`, "",
+          A.items.filter(x => x.topic === t.key), best)).join("");
+      }).join("");
+    } else if (alTab === "skill") {
+      body = A.skillOrder.map(k => { const sk = A.skills[k];
+        return alGroupCard("skill", k, sk.label, `<p class="note" style="margin:0">${esc(sk.how)}</p>`,
+          `<div class="tip" style="margin:0"><span class="frames" style="margin:0">${sk.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>`,
+          A.items.filter(x => x.skill === k), best); }).join("");
+    } else {
+      const rec = Store.dayState(120).tests || {};
+      body = `<div class="tip"><b>실제 시험처럼</b> ${esc(A.testNote)} 끝나면 받아쓰기·발음 채점으로 예상 등급과 추가 학습이 나와요.</div>${lastExam ? `<button class="btn ghost" data-act="examBack">방금 본 시험 결과 다시 보기</button>` : ""}` + A.tests.map(t => { const r = rec[t.no];
+        return `<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>실전 모의 테스트 ${t.no}회</b><span class="mut" style="font-size:12px;flex:none">${r ? `${r.date} · ${r.level ? `예상 ${r.level} · ` : ""}${r.answered}/15문항 · 평균 ${r.avg}초` : "아직 안 봤어요"}</span></div>
+          <span class="note" style="margin:0">${esc(t.title)}</span>
+          <button class="btn ${r ? "ghost" : ""}" data-act="testGo" data-no="${t.no}">${r ? "다시 보기" : "시험 시작"} · 15문항 ${t.minutes}분</button></div>`; }).join("");
+    }
+    return `<div class="screen">
+      <div class="top"><h1>OPIc AL</h1>${who()}</div>
+      ${seg}${alTab !== "test" ? trend : ""}${body}
+      <a class="btn ghost" href="#practice">연습 탭으로</a>
+    </div>${tabs("practice")}`;
+  }
+
+
+  // ---------- 예상 등급 (모의고사·모의 테스트) ----------
+  let lastExam = null;
+  const ISSUE_LAB = { past: "과거 시제", compare: "과거·현재 비교", roleask: "롤플레이 질문", solve: "대안 제시", opinion: "의견·근거", length: "답변 길이", connect: "연결어", vocab: "어휘 다양성", pron: "발음", fluency: "유창성", skip: "빈 답" };
+  const ISSUE_TIP = { past: "과거 질문엔 끝까지 과거형으로 말해요(went, was, had, didn't).", compare: "'예전엔(used to, back then) ~ / 요즘은(these days, now) ~'을 둘 다 말해요.", roleask: "롤플레이 질문은 3~4개를 이유와 함께 물어요.", solve: "상황 설명 → 사과 → 대안 2~3개(Would it be possible ~? / If that doesn't work, ~).", opinion: "의견 → 이유 → 예시 → 정리 순서로 말해요.", length: "문항마다 1분 30초~2분, 10문장 안팎으로 말해요.", connect: "because, although, which, so로 문장을 이어 한 문단처럼 말해요.", vocab: "good·nice 대신 구체적인 형용사와 표현을 써요.", pron: "흐린 단어를 눌러 원어민 소리를 듣고 따라 해요.", fluency: "멈출 땐 'Well, let me think'처럼 채우는 말을 써요.", skip: "빈 답은 등급을 크게 낮춰요. 모르는 주제도 아는 내용으로 1분은 채워요." };
+  const PART_LAB = [["delivery", "발음·유창성"], ["length", "답변 길이"], ["structure", "구성·연결어"], ["task", "과제 수행"], ["vocab", "어휘"]];
+  function evalAnswer(qno, rec) {
+    flow.evals = flow.evals || {};
+    if (!rec) return;
+    const f = flow;
+    if (CFG.scoring !== "azure" || !window.AzureFree) { f.evals[qno] = { failed: true, why: "off" }; return; }
+    f.evals[qno] = { pending: true };
+    window.AzureFree(rec).then(r => r, e => ({ failed: true, why: String(e && e.message || e) })).then(r => {
+      f.evals[qno] = r;
+      if (flow === f && route === "learn") { const N = f.test ? testRule().questions.length : (mockRule(f.day) || { questions: [] }).questions.length; if ((f.q || 0) >= N) render(); }
+    });
+  }
+  function examResults(qs, secOf) {
+    const ev = flow.evals || {};
+    const pending = qs.filter(q => ev[q.no] && ev[q.no].pending).length;
+    if (pending) return { pending, total: qs.filter(q => ev[q.no]).length };
+    const res = qs.map(q => Grade.answer(q, ev[q.no], secOf(q)));
+    return { res, ov: Grade.overall(qs, res) };
+  }
+  function practiceBtn(skill, label) { return skill ? `<button class="chip" style="flex:none" data-act="alGo" data-kind="skill" data-key="${esc(skill)}" data-i="0">${esc(label || "AL 문장으로 연습")}</button>` : ""; }
+  function gradeCard(qs, secOf, saveTo) {
+    const x = examResults(qs, secOf);
+    if (x.pending) return `<div class="card" style="gap:6px"><b>답변 분석 중… (${x.total - x.pending}/${x.total})</b><span class="note" style="margin:0">받아쓰기와 발음 채점이 끝나면 예상 등급이 나와요. 잠깐만 기다려 주세요.</span></div>`;
+    const ov = x.ov;
+    if (!ov) return `<div class="card" style="gap:6px"><b>예상 등급을 낼 수 없어요</b><span class="note" style="margin:0">${CFG.scoring !== "azure" ? "지금은 테스트 채점 모드라서 답변을 받아쓰지 못해요." : "Azure 채점이 안 됐어요(연결 또는 이번 달 무료 한도). 답변 길이 기록만 남겨요."}</span></div>`;
+    if (saveTo && !flow.gradeSaved) { flow.gradeSaved = true; saveTo(ov); }
+    const bars = PART_LAB.map(([k, l]) => `<div class="kv" style="font-size:13px"><span style="width:84px;flex:none">${l}</span><div class="prog" style="flex:1"><i style="width:${ov.parts[k]}%"></i></div><b style="width:34px;text-align:right">${ov.parts[k]}</b></div>`).join("");
+    const top = ov.top.slice(0, 6).map(t => `<div class="it" style="flex-direction:column;align-items:stretch;gap:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(ISSUE_LAB[t.key] || t.key)}</b><span class="mut" style="font-size:12px;flex:none">${t.n}문항 · ${t.qs.join(", ")}번</span></div>
+        <span class="note" style="margin:0;font-size:13px">${esc(ISSUE_TIP[t.key] || t.text)}</span>
+        ${t.words.length ? `<div class="row" style="justify-content:flex-start;flex-wrap:wrap">${t.words.slice(0, 10).map(w => `<button class="chip" style="flex:none" data-act="say" data-text="${esc(w)}" data-rate="0.8">${ICON.play}<span class="en">${esc(w)}</span></button>`).join("")}</div>` : ""}
+        ${t.skill ? `<div class="row" style="justify-content:flex-start">${practiceBtn(t.skill, `${alSkill(t.skill).label} 문장 연습`)}</div>` : ""}</div>`).join("");
+    return `<div class="card" style="gap:10px;border-color:var(--main)">
+        <div style="display:flex;align-items:center;gap:14px"><div style="width:76px;height:76px;border-radius:50%;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;flex:none" class="en">${ov.level}</div>
+          <div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:18px">예상 등급 ${ov.level}</b><span class="mut" style="font-size:13px">종합 ${ov.score}점${ov.level !== "AL" ? ` · 다음 목표 ${ov.next}` : ""}${ov.failed ? ` · 채점 못 한 문항 ${ov.failed}개 제외` : ""}</span></div></div>
+        ${bars}
+        ${ov.caps.length ? `<div class="note" style="margin:0;font-size:13px">${ov.caps.map(c => "• " + esc(c)).join("<br>")}</div>` : ""}
+        <span class="mut" style="font-size:12px">OPIc 공식 채점이 아니에요. 받아쓰기·발음 점수와 등급 기준(길이·시제·연결·과제 수행)으로 낸 추정이에요.</span></div>
+      ${top ? `<div class="card" style="gap:6px"><b>${ov.level === "AL" ? "AL 굳히기" : "AL까지 추가 학습"}</b><div class="list">${top}</div></div>` : ""}`;
+  }
+  function examQuestionExtra(q, r) {
+    if (!r || r.skipped) return "";
+    const open = ui.examOpen === q.no;
+    return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px">${r.score != null ? `<span class="tag ${r.score >= 85 ? "v" : r.score >= 68 ? "l" : "c"}">${r.score}점</span>` : ""}${r.issues.slice(0, 3).map(i => `<span class="tag c">${esc(ISSUE_LAB[i.key] || i.key)}</span>`).join("")}${r.text != null ? `<button class="chip" style="flex:none;min-height:30px" data-act="examOpen" data-no="${q.no}">${open ? "닫기" : "내 답변"}</button>` : ""}</div>
+      ${open ? `<div class="tip" style="margin-top:6px;flex-direction:column;align-items:stretch"><span class="en" style="font-size:13px;line-height:1.5">${esc(r.text || "(받아쓴 내용 없음)")}</span>
+        <span class="mut" style="font-size:12px">${r.stats.sec}초 · ${r.stats.wc}단어 · 분당 ${r.stats.wpm}단어 · 연결어 ${r.stats.conn}종류 · 발음 ${r.stats.pron}${r.stats.flu != null ? ` · 유창성 ${r.stats.flu}` : ""}</span>
+        ${r.issues.map(i => `<div style="display:flex;gap:6px;align-items:center;justify-content:space-between"><span style="font-size:13px">${esc(i.text)}</span>${practiceBtn(i.skill, "연습")}</div>`).join("")}</div>` : ""}`;
+  }
+  // ---------- 실전 모의 테스트 ----------
+  function testRule() { return ALP().tests.find(t => t.no === flow.test); }
+  function startTest(no) { flow = { test: no, day: 120, si: 2, step: 0, i: 0, q: -1, ans: {}, recs: {}, level: null }; ui = {}; go("learn"); }
+  async function playQ(q) {
+    if (ui.playing) return; ui.playing = true; render();
+    try { const u = await nativeUrl(q.prompt); if (u) await Recorder.play(u); else await speakAndWait(q.prompt); } catch (e) {}
+    ui.playing = false; ui.heard = (ui.heard || 0) + 1; render();
+  }
+  function testAnswered(rec) {
+    const t = testRule(), q = t.questions[flow.q], sec = rec ? Math.round(rec.seconds) : 0;
+    flow.ans[q.no] = sec; if (rec) flow.recs[q.no] = rec.url;
+    evalAnswer(q.no, rec);
+    Store.addAttempt({ type: "speaking", day: null, seconds: sec, test: t.no, q: q.no });
+    flow.q++; ui = { heard: 0 };
+    if (flow.q === t.reassessAfter && !flow.level) ui.reassess = true;
+    if (flow.q >= t.questions.length) saveTest();
+    render();
+  }
+  function testStats() {
+    const t = testRule(), secs = t.questions.map(q => flow.ans[q.no] || 0), done = secs.filter(x => x > 0);
+    return { secs, answered: done.length, avg: done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : 0,
+      long: secs.filter(x => x >= t.minSeconds).length, goal: secs.filter(x => x >= t.goalSeconds).length, minutes: Math.max(1, Math.round((Date.now() - flow.start) / 60000)) };
+  }
+  function saveTest() {
+    const st = testStats(), all = Object.assign({}, Store.dayState(120).tests || {});
+    all[flow.test] = { date: iso(todayD()), answered: st.answered, avg: st.avg, long: st.long, minutes: st.minutes, level: flow.level };
+    Store.setDayInfo(120, "tests", all);
+  }
+  function vTest() {
+    const t = testRule(), N = t.questions.length, qi = flow.q;
+    if (qi < 0) return `<div><span class="tag l">실전 모의 테스트 ${t.no}회</span></div>
+      <div class="card" style="gap:10px"><b style="font-size:20px">시험 안내</b>
+        <ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14px">
+          <li>15문항, 전체 ${t.minutes}분이에요. 순서는 실제 시험과 같아요: 자기소개 → 서베이 → 돌발 → 롤플레이 → 고급 질문.</li>
+          <li>질문은 원어민 음성으로 들어요. 다시 듣기는 ${t.replayLimit}번만 돼요. 글자 질문은 답을 시작한 뒤에 볼 수 있어요.</li>
+          <li>한국어 뜻과 팁은 나오지 않아요. 문항마다 ${t.minSeconds}초 이상, 좋게는 ${t.goalSeconds}초~2분 말해요.</li>
+          <li>6초 넘게 조용하면 그 문항은 끝나요. 7번 뒤에 난이도 재조정이 나와요.</li>
+          <li>끝나면 문항별 답변 길이와 내 녹음을 다시 들을 수 있어요. 진도에는 영향이 없어요.</li></ul>
+        <p class="mut" style="margin:0;font-size:12px">${esc(t.title)}</p></div>
+      <div class="grow"></div><button class="btn" data-act="testStart">시험 시작</button>`;
+    const min = Math.floor((Date.now() - flow.start) / 60000), left = Math.max(0, t.minutes - min);
+    if (qi >= N) {
+      const st = testStats();
+      lastExam = flow;
+      const gx = examResults(t.questions, q => flow.ans[q.no] || 0);
+      const rows = t.questions.map((q, i) => { const sec = flow.ans[q.no] || 0, r = gx.res ? gx.res[i] : null;
+        return `<div class="it" style="gap:8px"><span class="mut en" style="width:24px;flex:none;font-weight:800">${q.no}</span><span style="flex:1;font-size:13px">${esc(q.topic)}<br><span class="mut en" style="font-size:12px">${esc(q.prompt)}</span></span>
+          <span class="tag ${sec >= t.goalSeconds ? "v" : sec >= t.minSeconds ? "l" : "c"}" style="flex:none">${sec ? sec + "초" : "건너뜀"}</span>
+          ${flow.recs[q.no] ? `<button class="chip" style="flex:none" data-act="testPlay" data-no="${q.no}" aria-label="${q.no}번 내 답변 듣기">${ICON.play}</button>` : ""}</div>${examQuestionExtra(q, r)}`; }).join("");
+      return `<div><span class="tag l">실전 모의 테스트 ${t.no}회 · 결과</span></div>
+        <div class="card" style="gap:8px"><b style="font-size:18px">${st.answered}/15문항 답했어요</b>
+          <span class="note" style="margin:0">평균 ${st.avg}초 · ${t.minSeconds}초 이상 ${st.long}문항 · ${t.goalSeconds}초 이상 ${st.goal}문항 · 걸린 시간 약 ${st.minutes}분${flow.level ? ` · 재조정: ${esc(flow.level)}` : ""}</span>
+        </div>
+        ${gradeCard(t.questions, q => flow.ans[q.no] || 0, ov => { const all = Object.assign({}, Store.dayState(120).tests || {}); if (all[flow.test]) { all[flow.test].level = ov.level; all[flow.test].score = ov.score; Store.setDayInfo(120, "tests", all); } })}
+        <div class="card" style="gap:4px"><b>문항별 기록</b><div class="list">${rows}</div></div>
+        <div class="card" style="gap:6px"><b>AL 체크 (녹음 들으며)</b><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${ALP().trend.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
+        <button class="btn" data-act="finishDay">AL 코너로</button>`;
+    }
+    if (ui.reassess) return `<div><span class="tag l">난이도 재조정</span></div>
+      <div class="card" style="gap:10px"><b style="font-size:18px">남은 문항의 난이도를 골라요</b><p class="note" style="margin:0">실제 시험처럼 7번이 끝나면 고르는 단계예요. 이 연습에서는 질문은 그대로이고 선택만 기록돼요. AL이 목표라면 '더 어렵게'를 골라요.</p>
+        ${["쉽게", "비슷하게", "더 어렵게"].map(l => `<button class="btn ${l === "더 어렵게" ? "" : "ghost"}" data-act="testLevel" data-l="${l}">${l}</button>`).join("")}</div>`;
+    const q = t.questions[qi], used = Math.max(0, (ui.heard || 0) - 1), canReplay = used < t.replayLimit;
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${qi + 1} / ${N}</span><span class="mut" style="font-size:13px;font-weight:800">${left ? `${left}분 남음` : "시간이 다 됐어요"}</span></div>
+      <div class="sentdots" aria-hidden="true">${t.questions.map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "on" : ""}"></i>`).join("")}</div>
+      <div class="card" style="align-items:center;gap:12px;padding:24px 16px">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--main);display:flex;align-items:center;justify-content:center;color:#fff">${ICON.play}</div>
+        ${!ui.heard ? `<button class="btn" data-act="testPlayQ" ${ui.playing ? "disabled" : ""}>${ui.playing ? "질문 나오는 중…" : "질문 듣기"}</button>`
+          : `<button class="btn ghost" data-act="testPlayQ" ${ui.playing || !canReplay || ui.recording ? "disabled" : ""}>${ui.playing ? "질문 나오는 중…" : canReplay ? "다시 듣기 (1번)" : "다시 듣기를 썼어요"}</button>`}
+        ${ui.recording || ui.showQ ? `<div class="en" style="font-size:16px;font-weight:700;line-height:1.45;text-align:center">${esc(q.prompt)}</div>` : ""}
+      </div>
+      <div class="grow"></div>
+      ${micBlock(ui.heard ? "눌러서 답하기 (최대 2분 30초)" : "질문을 먼저 들어요")}
+      <button class="btn ghost" data-act="testSkip" ${ui.recording || ui.busy ? "disabled" : ""}>이 문항 건너뛰기</button>`;
+  }
+
   // ---------- 연습 ----------
   function vPractice() {
     const l = L(), unlocked = new Set();
@@ -932,6 +1212,7 @@
     const weak = l.weak.map(k => C.feedback[k]).filter(Boolean);
     return `<div class="screen">
       <div class="top"><h1>연습</h1>${who()}</div>
+      ${alEntry()}
       ${checkPractice()}
       <div class="card"><b>약점 복습</b>${weak.length ? `<div class="list">${weak.map(f => `<div class="it"><span class="tag c en">${esc(f.target)} → ${esc(f.actual)}</span><span style="flex:1">${esc(f.diagnosis)}</span><button class="chip" style="flex:none" data-act="practice" data-s="${esc(f.target)}">연습</button></div>`).join("")}</div>`
         : `<p class="note" style="margin:0">같은 오류가 다른 날 3번 나오면 여기에 올라와요. 아직 없어요.</p>`}</div>
@@ -941,6 +1222,11 @@
     </div>${tabs("practice")}`;
   }
 
+  function alEntry() {
+    const A = ALP(); if (!A) return "";
+    return `<a class="card" href="#al" style="gap:6px;text-decoration:none;color:inherit;border-color:var(--main)"><div style="display:flex;justify-content:space-between;align-items:center"><b>OPIc AL 문장 연습</b><span style="color:var(--main);font-weight:800;font-size:13px">열기 →</span></div>
+      <span class="note" style="margin:0">주제별 ${A.topics.length}개 · 핵심별 ${A.skillOrder.length}개 · AL 문장 ${A.items.length}개 · 실전 모의 테스트 ${A.tests.length}회</span></a>`;
+  }
   // 점검한 날이 있으면 '안정'이 아닌 소리를 맨 위에 모아 보여줘요
   function checkPractice() {
     const d = C.days.find(x => x.dayType === "check" && Store.dayState(x.day).check);
@@ -1007,7 +1293,7 @@
   }
 
   // ---------- 라우터 ----------
-  const VIEWS = { login: vLogin, setup: vSetup, home: () => usageBanner() + vHome(), learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, records: vRecords, settings: vSettings, admin: vAdmin };
+  const VIEWS = { login: vLogin, setup: vSetup, home: () => usageBanner() + vHome(), learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, al: vAl, records: vRecords, settings: vSettings, admin: vAdmin };
   let route = "home";
   function go(r) { if (location.hash !== "#" + r) location.hash = r; else { route = r; render(); } }
   function resolve() {
@@ -1041,6 +1327,8 @@
     mic: () => onMic(),
     skipWord: () => advanceWord(),
     showSample: () => { ui.showSample = true; render(); },
+    mockKo: () => { ui.showKo = !ui.showKo; render(); },
+    mockSkip: () => { flow.q = (flow.q || 0) + 1; ui.mockLast = "건너뛰었어요."; ui.showKo = false; render(); },
     finishDay: () => nextStep(),
     tab: el => { ui.tab = el.dataset.tab; render(); if (ui.tab === "cmp") loadFbCompare(); },
     playBoth: async () => { if (!fb || !fb.rec) return; const u = await nativeUrl(fbText()); if (u) await Recorder.play(u); else await speakAndWait(fbText()); await new Promise(r => setTimeout(r, 300)); await Recorder.play(fb.rec.url); },
@@ -1066,6 +1354,19 @@
     goto: el => go(el.dataset.to),
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },
     practice: el => startPractice(el.dataset.s),
+    alTab: el => { alTab = el.dataset.tab; ui.alOpen = null; try { localStorage.setItem("nativelab.alTab", alTab); } catch (e) {} render(); },
+    alTrend: () => { ui.alTrend = !ui.alTrend; render(); },
+    alOpen: el => { ui.alOpen = ui.alOpen === el.dataset.k ? null : el.dataset.k; render(); },
+    alGo: el => { if (flow && !flow.al && !flow.test && !flow.practice && flow.day && mockRule(flow.day)) { const N = mockRule(flow.day).questions.length; if ((flow.q || 0) >= N && !Store.isDayDone(flow.day)) { Store.completeStage(flow.day, "linking"); Store.completeDay(flow.day); } }
+      startAl(el.dataset.kind, el.dataset.key, +el.dataset.i); },
+    examOpen: el => { ui.examOpen = ui.examOpen === +el.dataset.no ? null : +el.dataset.no; render(); },
+    examBack: () => { if (!lastExam) return; flow = lastExam; ui = {}; go("learn"); },
+    testGo: el => startTest(+el.dataset.no),
+    testStart: () => { flow.q = 0; flow.start = Date.now(); ui = { heard: 0 }; render(); playQ(testRule().questions[0]); },
+    testPlayQ: () => { if (flow.q >= 0) playQ(testRule().questions[flow.q]); },
+    testSkip: () => testAnswered(null),
+    testLevel: el => { flow.level = el.dataset.l; ui = { heard: 0 }; render(); },
+    testPlay: el => { const u = (flow.recs || {})[el.dataset.no]; if (u) Recorder.play(u); },
     logout: () => { Store.logout(); go("login"); },
     whoMenu: () => { ui.who = !ui.who; render(); },
     switchUser: () => { ui = {}; Store.logout(); go("login"); },
