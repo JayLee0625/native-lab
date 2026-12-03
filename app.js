@@ -43,6 +43,13 @@
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; app.appendChild(t);
     setTimeout(() => t.remove(), 2600);
   }
+  // 이번 달 발음 평가 사용량이 무료 한도의 70%를 넘으면 알려줘요
+  const WARN_AT = 0.7;
+  function usagePct() {
+    const u = (window.AzureTts && AzureTts.lastUsage && AzureTts.lastUsage()) || null, F = CFG.freeTier;
+    return u ? u.sttSeconds / ((u.limit && u.limit.sttSeconds) || F.sttSeconds) : null;
+  }
+  const usageBanner = () => { const p = usagePct(); return p != null && p >= WARN_AT ? `<div class="banner">이번 달 Azure 발음 평가를 무료 한도의 ${Math.round(p * 100)}% 썼어요. 한도를 넘으면 자동 채점이 꺼지고 다음 달 1일에 다시 켜져요.</div>` : ""; };
   const mockBanner = () => CFG.scoring === "mock" ? `<div class="banner">테스트 채점 중이에요. 점수는 화면 확인용 가짜 결과이고, Azure 연결(④) 후 실제 채점으로 바뀌어요.</div>` : "";
 
   // ---------- 일정 계산 ----------
@@ -104,9 +111,65 @@
     const day = dayData(n), info = Store.dayState(n).check || {};
     const all = [...members(day.consonant), ...members(day.vowel)];
     const stable = all.filter(m => info[m] && info[m].stable);
-    const need = (C.meta.stageCheck && C.meta.stageCheck.passCount) || Math.ceil(all.length * 0.8);
-    return { all, info, stable, need, passed: stable.length >= need };
+    const rule = day.stageCheck || C.meta.stageCheck;
+    const need = (rule && rule.passCount) || Math.ceil(all.length * 0.8);
+    return { all, info, stable, need, rule, passed: stable.length >= need };
   }
+
+  // ---------- 하루 여러 문장: 새 문장 + 복습(1·3·7·14일 전) + 약점 ----------
+  function planFor(n) { return (C.meta.sentencePlan || []).find(p => n >= p.from && n <= p.to) || { count: 1, new: 1, review: 0, weak: 0, label: "" }; }
+  function sentPool() {
+    const out = [];
+    C.days.forEach(d => {
+      out.push({ s: Object.assign({ translation: d.translation }, d.sentence), day: d.day, core: true });
+      (d.sentences || []).forEach(x => out.push({ s: x, day: d.day }));
+    });
+    return out;
+  }
+  function sentSounds(s) { return s.sounds || [...new Set(s.tokens.flatMap(t => Judge.phonemes(t.ipa)))]; }
+  function dayTargets(n) { const d = dayData(n); return d ? [...new Set([...members(d.consonant), ...members(d.vowel)])] : []; }
+  function weakSounds(l) {
+    const isBase = k => C.sounds[k] && !C.sounds[k].group, sc = {};
+    Object.entries((l && l.errorLog) || {}).forEach(([k, d]) => { const t = k.split(">")[0]; if (isBase(t)) sc[t] = (sc[t] || 0) + 2 * d.length; });
+    ((l && l.attempts) || []).forEach(a => { if (a.type === "words" && isBase(a.sound) && a.score != null && a.score < RETRAIN_BELOW) sc[a.sound] = (sc[a.sound] || 0) + 1; });
+    return Object.keys(sc).sort((a, b) => sc[b] - sc[a]);
+  }
+  function daySentences(n) {
+    const plan = planFor(n), pool = sentPool(), used = new Set(), list = [];
+    const add = (e, role, targets, note) => { if (!e || used.has(e.s.text) || list.length >= plan.count) return false; used.add(e.s.text); list.push({ s: e.s, day: e.day, role, targets, note }); return true; };
+    const ofDay = d => pool.filter(e => e.day === d);
+    const tg = dayTargets(n);
+    // 새 문장: 오늘 핵심 문장 + 오늘 추가 문장
+    ofDay(n).slice(0, plan.new).forEach((e, i) => add(e, i ? "new" : "core", tg));
+    // 복습: 1·3·7·14일 전 문장 (없으면 더 앞 날짜에서)
+    let need = plan.review;
+    for (const off of (C.meta.reviewOffsets || [1, 3, 7, 14])) {
+      if (need <= 0) break;
+      const d = n - off; if (d < 1) continue;
+      const e = ofDay(d).find(x => !used.has(x.s.text));
+      if (add(e, "review", dayTargets(d), off + "일 전")) need--;
+    }
+    for (let d = n - 1; d >= 1 && need > 0; d--) { const e = ofDay(d).find(x => !used.has(x.s.text)); if (add(e, "review", dayTargets(d), (n - d) + "일 전")) need--; }
+    // 약점: 오류 기록에 많은 소리가 많이 들어간 지난 문장
+    const ws = weakSounds(L()).slice(0, 4);
+    for (let k = 0; k < plan.weak; k++) {
+      const cand = pool.filter(e => e.day <= n && !used.has(e.s.text)).map(e => {
+        const ss = sentSounds(e.s), hit = ws.filter(w => ss.includes(C.sounds[w] && C.sounds[w].scoreAs || w));
+        return { e, hit, sc: hit.reduce((a, w) => a + (4 - ws.indexOf(w)), 0) };
+      }).filter(x => x.hit.length).sort((a, b) => b.sc - a.sc || b.e.day - a.e.day)[0];
+      if (cand) add(cand.e, "weak", cand.hit, cand.hit.join(", "));
+    }
+    // 모자라면: 오늘 남은 문장 → 지난 문장 → 다음 문장 순서로 채워요
+    ofDay(n).forEach(e => add(e, "new", tg));
+    for (let d = n - 1; d >= 1 && list.length < plan.count; d--) ofDay(d).forEach(e => add(e, "review", dayTargets(d), (n - d) + "일 전"));
+    for (let d = n + 1; d <= C.days.length && list.length < plan.count; d++) ofDay(d).forEach(e => add(e, "new", tg.filter(t => sentSounds(e.s).includes(t))));
+    return list;
+  }
+  function curSent() {
+    if (flow && flow.sents && flow.sents[flow.k || 0]) return flow.sents[flow.k || 0];
+    const d = dayData(flow.day); return { s: Object.assign({ translation: d.translation }, d.sentence), day: d.day, role: "core", targets: dayTargets(d.day) };
+  }
+  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장" };
 
   // ---------- 문장 그리기 ----------
   function sentenceHTML(sent, linkResults) {
@@ -221,7 +284,7 @@
   function startFlow(n, opts) {
     const day = dayData(n), stages = stageOrder(day), ds = Store.dayState(n).stages;
     let si = stages.findIndex(s => !ds[s.key]); if (si < 0) si = 2;
-    flow = { day: n, si, step: 0, i: 0, practice: false, ...(opts || {}) };
+    flow = { day: n, si, step: 0, i: 0, practice: false, sents: daySentences(n), k: 0, scored: {}, ...(opts || {}) };
     ui = {}; go("learn");
   }
   function startPractice(sound) {
@@ -325,19 +388,26 @@
   }
 
   function vSentence() {
-    const day = dayData(flow.day), s = day.sentence;
+    const day = dayData(flow.day), e = curSent(), s = e.s, N = flow.sents ? flow.sents.length : 1, k = flow.k || 0, plan = planFor(day.day);
+    const once = (e.role === "review" || e.role === "weak") && flow.scored && flow.scored[k];
+    const lt = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t]).filter(Boolean)[0];
+    const tags = e.role === "core"
+      ? `<span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span>${s.links.length ? `<span class="tag l">연음 ${esc(s.links.map(l => l.display).join(", "))}</span>` : ""}`
+      : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${s.links.length ? `<span class="tag l">연음 ${esc(s.links.map(l => l.display).join(", "))}</span>` : ""}`;
     return `
-      <div><span class="tag l">오늘의 한 문장 · DAY ${day.day}</span></div>
-      <div class="card"><div class="sent">${sentenceHTML(s)}</div><div class="ipa">/${esc(s.ipa)}/</div><div class="mut" style="font-size:14px">${esc(day.translation)}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">연음 ${esc(linkLabel(day))}</span></div></div>
-      <div class="tip"><b>${esc(C.linkingTypes[day.linking].label)}</b> ${esc(C.linkingTypes[day.linking].how)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${ROLE[e.role] || "문장"} · DAY ${day.day}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
+      <div class="sentdots" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < k ? "done" : i === k ? "on" : ""}"></i>`).join("")}</div>
+      <div class="card"><div class="sent">${sentenceHTML(s)}</div><div class="ipa">/${esc(s.ipa)}/</div><div class="mut" style="font-size:14px">${esc(s.translation || "")}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${tags}</div></div>
+      ${lt && k === 0 ? `<div class="tip"><b>${esc(lt.label)}</b> ${esc(lt.how)}</div>` : ""}
+      ${k === 0 && N > 1 ? `<div class="tip"><b>오늘 문장 ${N}개</b> 새 문장 → 복습 → 약점 순서예요.${plan.label ? ` 이번 단계 연습 방식: ${esc(plan.label)}.` : ""}</div>` : ""}
       <div class="row"><button class="chip" data-act="say" data-text="${esc(s.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" data-act="say" data-text="${esc(s.text)}" data-rate="0.6">천천히</button></div>
       <button class="btn ghost" data-act="shadow" ${ui.shadowing || ui.recording || ui.busy ? "disabled" : ""}>${ui.shadow ? "다시 쉐도잉하기" : "쉐도잉: 원어민과 동시에 말하기"}</button>
       ${ui.shadow || ui.shadowing ? "" : `<span class="note center" style="margin-top:-6px">이어폰을 끼면 더 정확하게 비교돼요</span>`}
       ${shadowBlock()}
       <div class="grow"></div>
-      ${micBlock(ui.shadow ? "이제 혼자 말해서 채점받기" : "문장 전체를 말해보기")}
-      ${mockBanner()}`;
+      ${once ? `<p class="note center" style="margin:0">복습·약점 문장은 한 번만 채점해요. 쉐도잉으로 더 연습하고 넘어가요.</p><button class="btn" data-act="sentNext">${k < N - 1 ? "다음 문장" : "말하기로 넘어가기"}</button>`
+        : micBlock(ui.shadow ? "이제 혼자 말해서 채점받기" : "문장 전체를 말해보기") + mockBanner()}`;
   }
 
   function vSpeaking() {
@@ -403,7 +473,7 @@
   // ---------- 쉐도잉: 원어민 소리와 동시에 따라 말하고 비교 ----------
   async function startShadow() {
     if (ui.recording || ui.shadowing) return;
-    const text = dayData(flow.day).sentence.text;
+    const text = curSent().s.text;
     ui.shadowing = "ready"; ui.shadow = null; render();
     const url = await nativeUrl(text);
     try { await Recorder.start(); }
@@ -441,17 +511,20 @@
       const sym = flow.practice ? flow.sound : s.sym, w = snd(sym).words[flow.i];
       words = [{ text: w.word, ipa: w.ipa }]; targets = [w.sym || sym]; ref = w;
     } else {
-      const day = dayData(flow.day);
-      words = day.sentence.tokens.map(t => ({ text: t.text, ipa: t.ipa, linkNext: t.linkNext }));
-      targets = [...new Set([...members(day.consonant), ...members(day.vowel)])];
+      const e = curSent();
+      words = e.s.tokens.map(t => ({ text: t.text, ipa: t.ipa, linkNext: t.linkNext }));
+      const ss = sentSounds(e.s);
+      targets = [...new Set(e.targets || [])].filter(t => ss.includes(t) || ss.includes(C.sounds[t] && C.sounds[t].scoreAs) || words.some(w => Judge.rawPhonemes(w.ipa).includes(t)));
+      if (!targets.length) targets = [...new Set(e.targets || [])];
+      if (e.role === "review" || e.role === "weak") flow.scored[flow.k || 0] = true;
     }
     const result = await Assessor.assess(words, targets, C.feedback, rec);
     if (result.noSpeech) { ui.busy = false; toast("목소리가 잘 안 들렸어요. 조금 더 크게 다시 말해볼까요?"); render(); return; }
     if (result.fallback) toast("지금은 Azure 채점이 안 돼서 테스트 채점으로 보여줘요");
-    const items = Judge.sounds(result, targets, C.feedback);
+    const items = Judge.sounds(result, targets, C.feedback, words);
     fb = { step, words, targets, ref, result, items, rec };
     if (step === "sentence") {
-      fb.links = Judge.links(result, dayData(flow.day).sentence.tokens);
+      fb.links = Judge.links(result, curSent().s.tokens);
       fb.score = Judge.sentenceScore(result, fb.links);
     }
     const errs = items.filter(x => x.target && x.errorKey).map(x => x.errorKey);
@@ -479,7 +552,7 @@
   function spectrumOf(sym) { const s = C.sounds[sym]; return s && s.spectrum ? s.spectrum.peak : ({ p: "flat", t: "high", d: "low", "dʒ": "mid", v: "low" })[sym] || null; }
   function bars(peak, color) { return `<div class="bars">${SPEC[peak].map(h => `<i style="height:${h}%;background:${color}"></i>`).join("")}</div>`; }
 
-  function fbText() { return fb.step === "sentence" ? dayData(flow.day).sentence.text : fb.ref.word; }
+  function fbText() { return fb.step === "sentence" ? curSent().s.text : fb.ref.word; }
   async function loadFbCompare() {
     if (!fb || !fb.rec || fb.cmp || fb.cmpLoading) return;
     const f = fb; f.cmpLoading = true;
@@ -502,7 +575,7 @@
     const stamp = fb.check ? `<div class="stamp ${fb.stable ? "pass" : "unstable"}"><b>${fb.mainScore}</b><span>${fb.stable ? "안정" : "연습 더"}</span></div>`
       : `<div class="stamp ${low ? "substitution" : fb.verdict}"><b>${fb.mainScore}</b><span>${low ? "재훈련" : fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
     let head;
-    if (isSent) head = `<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div class="sent" style="font-size:20px">${sentenceHTML(dayData(flow.day).sentence, fb.links)}</div></div>${stamp}</div>
+    if (isSent) head = `<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div class="sent" style="font-size:20px">${sentenceHTML(curSent().s, fb.links)}</div></div>${stamp}</div>
       <div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>정확도<b>${fb.score.accuracy}</b></div><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div></div>`;
     else head = `<div style="display:flex;align-items:center;justify-content:space-between"><div><div class="word-big">${esc(fb.ref.word)}</div><div class="ipa">/${esc(fb.ref.ipa)}/</div></div>${stamp}</div>`;
 
@@ -524,8 +597,10 @@
         <div class="kv" style="font-size:12px"><span class="mut">← 낮은 소리</span><span class="mut">높은 '쓰' 소리 →</span></div></div>`;
     }
     const stickers = (isSent ? focus : fb.items).slice(0, 8).map(x => `<div class="stk ${x.verdict}">${esc(x.phoneme)}<span>${x.verdict === "substitution" ? esc(x.heard) + "로 들림" : VERDICT[x.verdict]}</span></div>`).join("");
-    const lines = fbs.length ? fbs.map(f => `<div><div class="fbline">${esc(f.diagnosis)}</div><div class="note center">${esc(f.fix)}</div></div>`).join("")
-      : `<div class="fbline" style="color:var(--main)">${fb.verdict === "pass" ? "원어민 소리에 가까워요!" : "1위 후보는 맞아요. 조금 더 또렷하게 해볼까요?"}</div>`;
+    const sp = focus.find(x => x.special && x.special.ms);
+    const spNote = sp ? `<div class="note center" style="font-size:12px">${sp.phoneme === "ɾ" ? "미국식 t" : "어두운 l"} 소리 길이 ${sp.special.ms}ms (같은 단어 다른 소리의 ${sp.special.ratio}배) · ${sp.phoneme === "ɾ" ? "45ms 이하로 짧게 튕기면 통과" : "55ms 이상 끌어 주면 통과"}</div>` : "";
+    const lines = spNote + (fbs.length ? fbs.map(f => `<div><div class="fbline">${esc(f.diagnosis)}</div><div class="note center">${esc(f.fix)}</div></div>`).join("")
+      : `<div class="fbline" style="color:var(--main)">${fb.verdict === "pass" ? "원어민 소리에 가까워요!" : "1위 후보는 맞아요. 조금 더 또렷하게 해볼까요?"}</div>`);
     const pair = tSnd ? tSnd.minimalPairs[0] : null;
     return `<div class="screen">
       <div class="bar"><button class="icon-btn" data-act="backLearn" aria-label="연습으로 돌아가기">${ICON.close}</button><span class="mut" style="font-size:13px">${isSent ? "문장 피드백" : "소리 피드백"}</span></div>
@@ -535,7 +610,7 @@
       <div class="stickers">${stickers}</div>
       ${lines}
       <div class="grow"></div>
-      <div class="row">${fb.rec ? `<button class="chip" data-act="playMine">내 소리</button><button class="chip" data-act="playBoth">이어 듣기</button>` : ""}<button class="chip" data-act="say" data-text="${esc(isSent ? dayData(flow.day).sentence.text : fb.ref.word)}">원어민</button>${pair ? `<button class="chip en" data-act="sayPair" data-a="${esc(pair.target)}" data-b="${esc(pair.contrast)}">${esc(pair.target)}·${esc(pair.contrast)}</button>` : ""}</div>
+      <div class="row">${fb.rec ? `<button class="chip" data-act="playMine">내 소리</button><button class="chip" data-act="playBoth">이어 듣기</button>` : ""}<button class="chip" data-act="say" data-text="${esc(fbText())}">원어민</button>${pair ? `<button class="chip en" data-act="sayPair" data-a="${esc(pair.target)}" data-b="${esc(pair.contrast)}">${esc(pair.target)}·${esc(pair.contrast)}</button>` : ""}</div>
       ${low ? `<div class="card" style="gap:6px;padding:12px 14px;border-color:var(--c);background:var(--c-bg)"><b style="color:var(--c)">${fb.mainScore}점, 60점 미만이에요. 다시 훈련해요!</b><span class="note">원어민 소리를 한 번 더 듣고, 위 그림처럼 입 모양을 잡은 뒤 말해 보세요.${fb.step === "words" && !flow.redoList ? " 넘어가도 이 단어는 끝에 한 번 더 나와요." : ""}</span></div>
       <button class="btn" data-act="retrain">${ICON.play} 원어민 듣고 다시 훈련하기</button>
       <button class="btn ghost" data-act="fbNext">${fb.step === "words" && !flow.redoList ? "나중에 다시 하고 넘어가기" : "그래도 넘어가기"}</button>`
@@ -575,10 +650,10 @@
       return `<button class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:44px;border:0;font:inherit;cursor:pointer" data-act="practice" data-s="${esc(m)}" aria-label="${esc(m)} 연습하기">${esc(m)}<span>${x ? x.score : "-"}</span></button>`; };
     const weakOnes = r.all.filter(m => !(r.info[m] && r.info[m].stable));
     return `<div class="card" style="gap:10px;border-color:${r.passed ? "var(--main)" : "var(--c)"}">
-      <div class="kv"><b style="font-size:16px">1단계 점검 결과</b><b class="en" style="font-size:20px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.stable.length} / ${r.all.length}</b></div>
+      <div class="kv"><b style="font-size:16px">${r.rule ? r.rule.stage : 1}단계 점검 결과</b><b class="en" style="font-size:20px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.stable.length} / ${r.all.length}</b></div>
       <div class="stickers">${r.all.map(chip).join("")}</div>
-      <div class="fbline" style="font-size:15px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.passed ? "1단계 통과! 2단계로 넘어갈 준비가 됐어요." : `통과까지 '안정' ${r.need - r.stable.length}개가 더 필요해요.`}</div>
-      <span class="note" style="font-size:12px">${esc(C.meta.stageCheck ? C.meta.stageCheck.rule : "")} · '안정' = 통과 판정 + ${STABLE_AT}점 이상. 소리를 누르면 바로 그 소리 단어 연습을 할 수 있어요${r.passed ? "" : ". 다음 날 진도는 그대로 이어가요"}.</span>
+      <div class="fbline" style="font-size:15px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.passed ? `${r.rule ? r.rule.stage : 1}단계 통과! ${(r.rule ? r.rule.stage : 1) + 1}단계로 넘어갈 준비가 됐어요.` : `통과까지 '안정' ${r.need - r.stable.length}개가 더 필요해요.`}</div>
+      <span class="note" style="font-size:12px">${esc(r.rule ? r.rule.rule : "")} · '안정' = 통과 판정 + ${STABLE_AT}점 이상. 소리를 누르면 바로 그 소리 단어 연습을 할 수 있어요${r.passed ? "" : ". 다음 날 진도는 그대로 이어가요"}.</span>
       ${weakOnes.length ? `<button class="btn ghost" data-act="practice" data-s="${esc(weakOnes[0])}">${esc(weakOnes[0])}부터 연습하기 (안정 아닌 소리 ${weakOnes.length}개)</button>` : ""}
     </div>`;
   }
@@ -717,6 +792,7 @@
       <div class="card"><div class="kv"><b>이번 달 Azure 사용량</b><span class="pill ${on ? "" : "warn"}" style="background:${on ? "var(--v-bg)" : ""};color:${on ? "var(--main)" : ""}">자동 채점 ${on ? "켜짐" : "꺼짐"}</span></div>
         <div><div class="kv"><span>발음 평가</span><span class="en" style="font-weight:800">${Math.round(u.sttSeconds / 60)}분 / ${F.sttSeconds / 60}분</span></div><div class="prog"><i style="width:${sttPct}%"></i></div></div>
         <div><div class="kv"><span>원어민 음성</span><span class="en" style="font-weight:800">${u.ttsChars.toLocaleString()} / ${F.ttsChars.toLocaleString()}자</span></div><div class="prog"><i style="width:${ttsPct}%"></i></div></div>
+        ${sttPct >= WARN_AT * 100 && sttPct < 100 ? `<div class="banner" style="margin:0">발음 평가를 ${sttPct}% 썼어요. 복습 문장은 한 번만 채점되고, 쉐도잉은 채점 없이 연습돼요.</div>` : ""}
         <p class="note" style="margin:0">무료 등급(F0) 한도를 다 쓰면 자동 채점이 꺼지고 다음 달 1일에 다시 켜져요. ${ui.admin.local ? "지금 숫자는 이 기기 기준이에요." : "숫자는 구글 시트 usage 탭 기준이에요."}</p></div>
       <div class="card"><b>학습자</b><div class="list">${ls.length ? ls.map(l => { const c = l.completed;
         return `<div class="it"><b>${esc(l.name)}</b><span class="mut" style="font-size:12px">시작 ${esc(l.startDate || "-")}</span><span class="s">${c}/${CFG.totalDays}</span>${ui.confirmDel === l.name ? `<button class="chip" style="flex:none;color:var(--c)" data-act="delYes" data-name="${esc(l.name)}">삭제 확인</button>` : `<button class="chip" style="flex:none" data-act="delAsk" data-name="${esc(l.name)}">삭제</button>`}</div>`; }).join("") : '<p class="note">아직 없어요.</p>'}</div></div>
@@ -724,7 +800,7 @@
   }
 
   // ---------- 라우터 ----------
-  const VIEWS = { login: vLogin, setup: vSetup, home: vHome, learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, records: vRecords, settings: vSettings, admin: vAdmin };
+  const VIEWS = { login: vLogin, setup: vSetup, home: () => usageBanner() + vHome(), learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, records: vRecords, settings: vSettings, admin: vAdmin };
   let route = "home";
   function go(r) { if (location.hash !== "#" + r) location.hash = r; else { route = r; render(); } }
   function resolve() {
@@ -762,7 +838,7 @@
     tab: el => { ui.tab = el.dataset.tab; render(); if (ui.tab === "cmp") loadFbCompare(); },
     playBoth: async () => { if (!fb || !fb.rec) return; const u = await nativeUrl(fbText()); if (u) await Recorder.play(u); else await speakAndWait(fbText()); await new Promise(r => setTimeout(r, 300)); await Recorder.play(fb.rec.url); },
     shadow: () => startShadow(),
-    shPlay: async el => { const sh = ui.shadow; if (!sh) return; const w = el.dataset.who, text = dayData(flow.day).sentence.text;
+    shPlay: async el => { const sh = ui.shadow; if (!sh) return; const w = el.dataset.who, text = curSent().s.text;
       if (w !== "mine") { if (sh.url) await Recorder.play(sh.url); else await speakAndWait(text); }
       if (w === "both") await new Promise(r => setTimeout(r, 300));
       if (w !== "native") await Recorder.play(sh.mine.url); },
@@ -774,8 +850,10 @@
         // 60점 미만이면 이 단어를 재훈련 목록에 넣어서 끝에 한 번 더 해요
         if (fb.mainScore < RETRAIN_BELOW && !flow.redoList && !fb.check) { flow.redo = flow.redo || []; if (!flow.redo.includes(flow.i)) flow.redo.push(flow.i); }
         advanceWord();
-      } else { ui = {}; go("learn"); setTimeout(nextStep, 0); }
+      } else if (fb.step === "sentence" && flow.sents && (flow.k || 0) < flow.sents.length - 1) { flow.k = (flow.k || 0) + 1; ui = {}; go("learn"); }
+      else { ui = {}; go("learn"); setTimeout(nextStep, 0); }
     },
+    sentNext: () => { ui = {}; if (flow.sents && (flow.k || 0) < flow.sents.length - 1) { flow.k = (flow.k || 0) + 1; render(); } else nextStep(); },
     retrain: () => { const t = fbText(); ui = { tab: "sag" }; go("learn"); Tts.speak(t, 0.8); },
     goto: el => go(el.dataset.to),
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },

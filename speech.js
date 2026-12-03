@@ -2,7 +2,10 @@
 (function () {
   // ---------- IPA를 음소 단위로 나누기 ----------
   const MULTI = ["aɪ", "eɪ", "oʊ", "aʊ", "ɔɪ", "tʃ", "dʒ"];
-  function phonemes(ipa) {
+  // 미국식 t(ɾ)와 어두운 l(ɫ)은 Azure가 t·l로 돌려줘요. 채점은 t·l로 하고, 판정은 아래 Judge에서 따로 해요.
+  const NORM = { "ɾ": "t", "ɫ": "l" };
+  function phonemes(ipa) { return rawPhonemes(ipa).map(p => NORM[p] || p); }
+  function rawPhonemes(ipa) {
     const s = ipa.replace(/[ˈˌ‿()\s.]/g, "").replace(/ɝ/g, "ɚ"); // 강세 있는 ɝ도 ɚ로 같이 채점
     const out = [];
     for (let i = 0; i < s.length;) {
@@ -132,7 +135,7 @@
         }
         const nbest = [{ Phoneme: top === "∅" ? "" : top, Score: top === p ? score : rnd(60, 85) }];
         if (top !== p) nbest.push({ Phoneme: p, Score: score });
-        return { Phoneme: p, PronunciationAssessment: { AccuracyScore: score, NBestPhonemes: nbest } };
+        return { Phoneme: p, Duration: rnd(350000, 1000000), PronunciationAssessment: { AccuracyScore: score, NBestPhonemes: nbest } };
       });
       const dur = 2500000 + ph.length * 700000;
       const gap = wi && words[wi - 1].linkNext ? (Math.random() < 0.7 ? rnd(0, 300000) : rnd(1500000, 2500000)) : rnd(300000, 1200000);
@@ -169,9 +172,49 @@
   // ---------- 판정 (설계서 4번) ----------
   // 1위가 목표 소리면 통과, 1위는 목표인데 점수 낮으면 불안정, 1위가 다른 소리이고 점수도 80 미만이면 대치
   const UNSTABLE_BELOW = 60, SURE_PASS = 80, BREAK_CONF = 0.75, BREAK_GAP_TICKS = 1200000; // 120ms
+  // 미국식 t: 혀를 한 번 튕기는 아주 짧은 소리. 어두운 l: 끝까지 끌어 주는 소리.
+  // 말 빠르기에 따라 길이가 달라서, 같은 단어 안 다른 소리들의 가운데 길이와 견줘요.
+  const SPECIAL = {
+    "ɾ": { as: ["t", "d", "ɾ"], judge(ms, ratio) { return ms <= 45 || ratio <= 0.6 ? null : "ɾ>hard"; } },
+    "ɫ": { as: ["l"], vocal: ["ʊ", "u", "oʊ", "ə", "∅", ""], judge(ms, ratio, prevScore) {
+      if (prevScore != null && prevScore < UNSTABLE_BELOW) return "ɫ>short";
+      return ms >= 55 || ratio >= 0.85 ? null : "ɫ>short"; } }
+  };
+  function median(a) { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+  function judgeSpecials(result, targets, feedback, refWords, items) {
+    if (!refWords) return;
+    const words = result.NBest[0].Words;
+    refWords.forEach((rw, wi) => {
+      const w = words[wi]; if (!w || !w.Phonemes || !w.Phonemes.length) return;
+      rawPhonemes(rw.ipa || "").forEach((raw, j) => {
+        const sp = SPECIAL[raw]; if (!sp || !targets.includes(raw)) return;
+        // 같은 단어 안에서 t/d(또는 l) 중 가장 가까운 자리를 찾아요
+        let best = -1;
+        w.Phonemes.forEach((p, pi) => { if (sp.as.includes(p.Phoneme) && (best < 0 || Math.abs(pi - j) < Math.abs(best - j))) best = pi; });
+        if (best < 0) return;
+        const it = items.find(x => x.word === wi && x.index === best); if (!it) return;
+        const p = w.Phonemes[best], durs = w.Phonemes.map(q => q.Duration || 0).filter(Boolean);
+        const ms = p.Duration ? p.Duration / 10000 : null, ratio = p.Duration && durs.length > 1 ? p.Duration / median(durs) : 1;
+        const prev = best > 0 ? w.Phonemes[best - 1].PronunciationAssessment.AccuracyScore : null;
+        it.phoneme = raw; it.target = true; it.special = { ms: ms && Math.round(ms), ratio: Math.round(ratio * 100) / 100 };
+        const topOk = sp.as.includes(it.heard) || it.score >= SURE_PASS;
+        if (!topOk) {
+          it.verdict = "substitution";
+          const k = sp.vocal && sp.vocal.includes(it.heard) ? raw + ">ʊ" : raw + ">" + it.heard;
+          it.errorKey = feedback[k] ? k : (feedback[raw + ">hard"] ? raw + ">hard" : raw + ">short");
+          return;
+        }
+        if (ms == null) return; // 길이 정보가 없으면 점수로만 봐요
+        const err = sp.judge(ms, ratio, prev);
+        if (err) { it.verdict = "unstable"; it.errorKey = feedback[err] ? err : null; it.score = Math.min(it.score, 70); }
+        else if (it.verdict === "substitution") { it.verdict = "pass"; it.errorKey = null; }
+      });
+    });
+  }
   const Judge = {
     phonemes,
-    sounds(result, targets, feedback) {
+    rawPhonemes,
+    sounds(result, targets, feedback, refWords) {
       const words = result.NBest[0].Words;
       const items = [];
       words.forEach((w, wi) => w.Phonemes.forEach((p, pi) => {
@@ -186,6 +229,7 @@
         } else if (pa.AccuracyScore < UNSTABLE_BELOW) verdict = "unstable";
         items.push({ word: wi, index: pi, phoneme: p.Phoneme, heard: top || "∅", score: pa.AccuracyScore, verdict, errorKey, target: targets.includes(p.Phoneme) });
       }));
+      judgeSpecials(result, targets, feedback, refWords, items);
       return items;
     },
     links(result, tokens) {

@@ -54,7 +54,7 @@
   }
 
   // Azure IPA 기호를 콘텐츠 파일 기호로 맞춰요 (예: ɹ → r)
-  const MAP = { "ɹ": "r", "g": "ɡ", "ɝ": "ɚ", "ɚ": "ɚ", "i": "i", "u": "u" };
+  const MAP = { "ɹ": "r", "g": "ɡ", "ɝ": "ɚ", "ɚ": "ɚ", "i": "i", "u": "u", "ɾ": "t", "ɫ": "l" };
   const fix = p => (p == null ? p : (MAP[p] || p));
 
   // ---------- 발음 채점 ----------
@@ -127,5 +127,5 @@
   function stop() { if (player) player.pause(); }
 
   window.AzureAssess = assess;
-  window.AzureTts = { speak, audioUrl, stop, token, preload: sdk };
+  window.AzureTts = { speak, audioUrl, stop, token, preload: sdk, lastUsage: () => (tok && tok.usage) || null };
 })();

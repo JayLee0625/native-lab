@@ -167,3 +167,6 @@ h1, h2, h3 { margin: 0; font-weight: 900; text-wrap: balance; }
 .note { font-size: 13px; color: var(--mut); line-height: 1.5; }
 .banner { background: var(--warn-bg); color: #6B4A00; border-radius: 14px; padding: 8px 12px; font-size: 12px; line-height: 1.45; }
 .toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 5; white-space: nowrap; }
+.sentdots { display: flex; gap: 4px; margin-top: -4px; }
+.sentdots i { flex: 1; height: 4px; border-radius: 2px; background: var(--line, #E8E0D2); }
+.sentdots i.done { background: var(--main); opacity: .45; } .sentdots i.on { background: var(--l, #6352C8); }

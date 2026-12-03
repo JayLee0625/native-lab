@@ -21,10 +21,12 @@
     retroflex:    { t: [72, 104], b: [86, 110], d: [140, 114], c: [72, 101], a: [50, 122] },
     palatal:      { t: [55, 128], b: [82, 110], d: [118, 97],  c: [112, 95], a: [50, 124] },
     labiovelar:   { t: [55, 130], b: [84, 122], d: [168, 104], c: [168, 101], a: [30, 124] },
+    velar:        { t: [56, 130], b: [86, 122], d: [166, 96],  c: [168, 94],  a: null },
+    darkL:        { t: [60, 101], b: [80, 106], d: [164, 102], c: [60, 101], a: null },
     rest:         { t: [54, 126], b: [80, 118], d: [140, 114], c: null, a: null }
   };
   const PLACE_FOR = { dental: "dental", alveolar: "alveolar", postalveolar: "postalveolar", palatal: "palatal",
-    labiovelar: "labiovelar", labiodental: "rest", bilabial: "rest" };
+    labiovelar: "labiovelar", labiodental: "rest", bilabial: "rest", velar: "velar", glottal: "rest" };
 
   function geometry(s) {
     if (!s || s.note) return null;
@@ -34,7 +36,8 @@
       return { t: [54, 127], b: [84, y + 10], d: [x, y], c: null, a: null };
     }
     let key = PLACE_FOR[s.place] || "rest";
-    if (s.place === "alveolar" && (s.manner === "stop" || s.manner === "lateral")) key = "alveolarStop";
+    if (s.place === "alveolar" && (s.manner === "stop" || s.manner === "lateral" || s.manner === "nasal" || s.manner === "tap")) key = "alveolarStop";
+    if (s.place === "alveolar" && s.velarized) key = "darkL";
     if (s.place === "postalveolar" && s.manner === "approximant") key = "retroflex";
     const g = Object.assign({}, PLACES[key]);
     if (s.place === "labiodental") { g.c = [45, 126]; g.a = [30, 128]; }
@@ -57,6 +60,13 @@
     if (g) {
       extra += `<path d="${tongue(g)}" fill="#E46E6E" stroke="#B84A4E" stroke-width="1"/>`;
       if (g.c) extra += `<circle cx="${g.c[0]}" cy="${g.c[1]}" r="11" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      if (sound.to) { // 이중모음: 시작 → 끝 화살표
+        const x2 = { front: 112, central: 140, central_back: 152, back: 166 }[sound.to.backness] || 140;
+        const y2 = { high: 98, near_high: 102, mid: 110, open_mid: 116, near_open: 122, open: 126 }[sound.to.height] || 104;
+        extra += `<path d="M${g.d[0]} ${g.d[1] - 6} L${x2} ${y2 - 10}" stroke="${col}" stroke-width="2.4" stroke-dasharray="4 3" fill="none" stroke-linecap="round"/><circle cx="${x2}" cy="${y2 - 10}" r="4" fill="${col}"/>`;
+      }
+      if (sound.manner === "nasal") extra += `<path d="M150 66 C140 58 128 56 116 60" stroke="${col}" stroke-width="2" stroke-dasharray="3 3" fill="none" stroke-linecap="round"/><text x="150" y="62" font-size="10" font-weight="800" fill="${col}">코</text>`;
+      if (sound.place === "glottal") extra += `<circle cx="186" cy="196" r="9" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"/>`;
       if (g.a && sound.manner === "fricative") {
         extra += `<path d="M${g.a[0]} ${g.a[1]} L6 ${g.a[1] - 8} M${g.a[0]} ${g.a[1] + 2} L4 ${g.a[1] + 2} M${g.a[0]} ${g.a[1] + 4} L6 ${g.a[1] + 12}" stroke="${col}" stroke-width="1.8" stroke-dasharray="3 3" fill="none" stroke-linecap="round"/>`;
       }
