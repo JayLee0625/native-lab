@@ -113,6 +113,12 @@
   function isCheck(sym) { return !!(C.sounds[sym] && C.sounds[sym].mode === "check"); }
   const modeTag = sym => { const m = C.sounds[sym] && C.sounds[sym].mode; return m ? C.meta.dayTypeLabels[m] + " · " : ""; };
   function checkResult(n) {
+    const lr = linkCheckRule(n);
+    if (lr) {
+      const info = Store.dayState(n).linkCheck || {}, all = lr.sentences.map(x => x.rule);
+      const done = all.filter(r => info[r]), avg = Math.round(all.reduce((a, r) => a + (info[r] ? info[r].score : 0), 0) / all.length);
+      return { linking: true, all, info, done, avg, rule: lr, need: lr.passAvg, passed: done.length === all.length && avg >= lr.passAvg };
+    }
     const day = dayData(n), info = Store.dayState(n).check || {};
     const all = [...members(day.consonant), ...members(day.vowel)];
     const stable = all.filter(m => info[m] && info[m].stable);
@@ -174,7 +180,18 @@
     if (flow && flow.sents && flow.sents[flow.k || 0]) return flow.sents[flow.k || 0];
     const d = dayData(flow.day); return { s: Object.assign({ translation: d.translation }, d.sentence), day: d.day, role: "core", targets: dayTargets(d.day) };
   }
-  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장" };
+  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장", check: "연음 점검 문장" };
+  // 3단계(글자 가리고 말하기): 첫 글자만 보여 주고 나머지는 가려요
+  function hiddenHTML(sent) {
+    return sent.tokens.map((tk, i) => {
+      const m = tk.text.match(/^([^A-Za-z]*)([A-Za-z'’]+)(.*)$/);
+      const w = m ? `${esc(m[1])}${esc(m[2][0])}${m[2].length > 1 ? `<span class="hidw">${"_".repeat(m[2].length - 1)}</span>` : ""}${esc(m[3])}` : esc(tk.text);
+      const sep = i < sent.tokens.length - 1 ? (tk.linkNext ? `<span class="lk" aria-label="연음"><svg viewBox="0 0 20 10" aria-hidden="true"><path d="M2 2 Q10 13 18 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>` : " ") : "";
+      return w + sep;
+    }).join("");
+  }
+  function linkCheckRule(n) { const d = dayData(n); return d && d.stageCheck && d.stageCheck.type === "linking" ? d.stageCheck : null; }
+  function linkCheckSents(n) { const r = linkCheckRule(n); return r.sentences.map(x => ({ s: x, day: n, role: "check", targets: [], note: x.rule })); }
 
   // ---------- 문장 그리기 ----------
   function sentenceHTML(sent, linkResults) {
@@ -190,7 +207,7 @@
       let sep = i < sent.tokens.length - 1 ? " " : "";
       if (tk.linkNext) {
         const lr = linkResults && linkResults.find(l => l.after === i);
-        sep = `<span class="lk ${lr && lr.broken ? "bad" : ""}" aria-label="연음"><svg viewBox="0 0 20 10" aria-hidden="true"><path d="M2 2 Q10 13 18 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>`;
+        sep = `<span class="lk ${lr ? (lr.state === "broken" || lr.broken ? "bad" : lr.state === "partial" ? "half" : "ok") : ""}" aria-label="${lr ? (lr.state === "broken" ? "연음 끊김" : lr.state === "partial" ? "연음 절반" : "연음 됨") : "연음"}"><svg viewBox="0 0 20 10" aria-hidden="true"><path d="M2 2 Q10 13 18 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span>`;
       }
       return w + sep;
     }).join("");
@@ -289,7 +306,7 @@
   function startFlow(n, opts) {
     const day = dayData(n), stages = stageOrder(day), ds = Store.dayState(n).stages;
     let si = stages.findIndex(s => !ds[s.key]); if (si < 0) si = 2;
-    flow = { day: n, si, step: 0, i: 0, practice: false, sents: daySentences(n), k: 0, scored: {}, ...(opts || {}) };
+    flow = { day: n, si, step: 0, i: 0, practice: false, sents: linkCheckRule(n) ? linkCheckSents(n) : daySentences(n), k: 0, scored: {}, ...(opts || {}) };
     ui = {}; go("learn");
   }
   function startPractice(sound) {
@@ -396,16 +413,22 @@
     const day = dayData(flow.day), e = curSent(), s = e.s, N = flow.sents ? flow.sents.length : 1, k = flow.k || 0, plan = planFor(day.day);
     const once = (e.role === "review" || e.role === "weak") && flow.scored && flow.scored[k];
     const lt = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t]).filter(Boolean)[0];
+    const hide = plan.mode === "hide" && !ui.peek;
+    const ltypes = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t] ? C.linkingTypes[t].label : t);
+    const linkTag = s.links.length ? `<span class="tag l">연음 ${esc(hide ? ltypes.join(", ") : s.links.map(l => l.display).join(", "))}</span>` : "";
     const tags = e.role === "core"
-      ? `<span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span>${s.links.length ? `<span class="tag l">연음 ${esc(s.links.map(l => l.display).join(", "))}</span>` : ""}`
-      : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${s.links.length ? `<span class="tag l">연음 ${esc(s.links.map(l => l.display).join(", "))}</span>` : ""}`;
+      ? `<span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span>${linkTag}`
+      : e.role === "check" ? `<span class="tag c">규칙 ${esc((C.linkingTypes[e.note] || { label: e.note === "V+V" ? "모음+모음" : e.note }).label)}</span>`
+      : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${linkTag}`;
     return `
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${ROLE[e.role] || "문장"} · DAY ${day.day}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
       <div class="sentdots" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < k ? "done" : i === k ? "on" : ""}"></i>`).join("")}</div>
-      <div class="card"><div class="sent">${sentenceHTML(s)}</div><div class="ipa">/${esc(s.ipa)}/</div><div class="mut" style="font-size:14px">${esc(s.translation || "")}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${tags}</div></div>
+      <div class="card"><div class="sent ${hide ? "hid" : ""}">${hide ? hiddenHTML(s) : sentenceHTML(s)}</div>${hide ? "" : `<div class="ipa">/${esc(s.ipa)}/</div>`}<div class="mut" style="font-size:14px">${esc(s.translation || "")}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tags}${plan.mode === "hide" ? `<button class="chip" style="flex:none;margin-left:auto" data-act="peek">${ui.peek ? "글자 가리기" : "글자 잠깐 보기"}</button>` : ""}</div></div>
+      ${plan.mode === "hide" && k === 0 ? `<div class="tip"><b>글자 가리고 말하기</b> 원어민 소리를 듣고 첫 글자와 뜻만 보고 말해요. 막히면 '글자 잠깐 보기'.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
+      ${e.role === "check" && k === 0 ? `<div class="tip"><b>3단계 연음 점검</b> 연음 규칙 10가지를 한 문장씩 말해요. 문장 점수 평균이 ${linkCheckRule(day.day).passAvg}점 이상이면 통과예요. 다시 하면 더 좋은 점수로 기록돼요.</div>` : ""}
       ${lt && k === 0 ? `<div class="tip"><b>${esc(lt.label)}</b> ${esc(lt.how)}</div>` : ""}
-      ${k === 0 && N > 1 ? `<div class="tip"><b>오늘 문장 ${N}개</b> 새 문장 → 복습 → 약점 순서예요.${plan.label ? ` 이번 단계 연습 방식: ${esc(plan.label)}.` : ""}</div>` : ""}
+      ${k === 0 && N > 1 && e.role !== "check" && plan.mode !== "hide" ? `<div class="tip"><b>오늘 문장 ${N}개</b> 새 문장 → 복습 → 약점 순서예요.${plan.label ? ` 이번 단계 연습 방식: ${esc(plan.label)}.` : ""}</div>` : ""}
       <div class="row"><button class="chip" data-act="say" data-text="${esc(s.text)}"><span style="color:var(--c)">${ICON.play}</span>원어민</button><button class="chip" data-act="say" data-text="${esc(s.text)}" data-rate="0.6">천천히</button></div>
       <button class="btn ghost" data-act="shadow" ${ui.shadowing || ui.recording || ui.busy ? "disabled" : ""}>${ui.shadow ? "다시 쉐도잉하기" : "쉐도잉: 원어민과 동시에 말하기"}</button>
       ${ui.shadow || ui.shadowing ? "" : `<span class="note center" style="margin-top:-6px">이어폰을 끼면 더 정확하게 비교돼요</span>`}
@@ -530,15 +553,21 @@
     fb = { step, words, targets, ref, result, items, rec };
     if (step === "sentence") {
       fb.links = Judge.links(result, curSent().s.tokens);
-      fb.score = Judge.sentenceScore(result, fb.links);
+      fb.score = Judge.sentenceScore(result, fb.links, { items, linkFocus: (flow.day || 0) >= 41 || curSent().role === "check" });
     }
     const errs = items.filter(x => x.target && x.errorKey).map(x => x.errorKey);
-    if (fb.links && fb.links.some(l => l.broken)) errs.push("link>break");
+    if (fb.links) fb.links.filter(l => l.errorKey).forEach(l => errs.push(C.feedback[l.errorKey] ? l.errorKey : "link>break"));
     fb.errors = [...new Set(errs)];
     const tItems = items.filter(x => x.target);
     fb.verdict = tItems.some(x => x.verdict === "substitution") ? "substitution" : tItems.some(x => x.verdict === "unstable") ? "unstable" : "pass";
     fb.mainScore = step === "sentence" ? fb.score.total : Math.round(tItems.reduce((a, x) => a + x.score, 0) / Math.max(1, tItems.length));
     Store.addAttempt({ type: step, day: flow.day || null, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
+    // 3단계 연음 점검: 규칙별 문장 점수를 저장해요 (다시 하면 더 좋은 점수로)
+    if (step === "sentence" && !flow.practice && curSent().role === "check") {
+      const rule = curSent().note, info = Object.assign({}, Store.dayState(flow.day).linkCheck || {}), prev = info[rule];
+      if (!prev || fb.mainScore >= prev.score) info[rule] = { score: fb.mainScore, mock: !!result.mock };
+      Store.setDayInfo(flow.day, "linkCheck", info);
+    }
     // 점검 단어는 소리별 결과를 저장해요 (다시 하면 더 좋은 점수로)
     if (step === "words" && !flow.practice && isCheck(s.sym)) {
       fb.check = true; fb.stable = fb.verdict === "pass" && fb.mainScore >= STABLE_AT;
@@ -547,6 +576,7 @@
       Store.setDayInfo(flow.day, "check", info);
     }
     ui.busy = false; ui.tab = "sag"; go("feedback");
+    if (step === "sentence" && fb.score.linkFocus && fb.links.length && !result.mock) loadNativeLink();
   }
 
   // ---------- 피드백 ----------
@@ -557,7 +587,57 @@
   function spectrumOf(sym) { const s = C.sounds[sym]; return s && s.spectrum ? s.spectrum.peak : ({ p: "flat", t: "high", d: "low", "dʒ": "mid", v: "low" })[sym] || null; }
   function bars(peak, color) { return `<div class="bars">${SPEC[peak].map(h => `<i style="height:${h}%;background:${color}"></i>`).join("")}</div>`; }
 
+  // 연음 지점별 결과: 됐어요 / 절반 / 끊겼어요
+  function linkSummary(links) {
+    if (!links || !links.length) return "";
+    const lab = t => (C.linkingTypes[t] || { label: t === "V+V" ? "모음+모음" : t }).label;
+    const n = s => links.filter(l => (l.state || (l.broken ? "broken" : "done")) === s).length;
+    const done = n("done"), half = n("partial"), bad = n("broken");
+    const chips = links.map(l => { const st = l.state || (l.broken ? "broken" : "done");
+      return `<span class="lkchip ${st}">${esc(lab(l.type))} ${st === "done" ? "됐어요" : st === "partial" ? "붙이긴 했어요" : "끊겼어요"}</span>`; }).join("");
+    return `<div class="lksum"><div class="note" style="font-size:12px;margin:0">연음 ${links.length}곳 중 <b style="color:var(--main)">${done}곳 됐어요</b>${half ? ` · ${half}곳은 붙이기만` : ""}${bad ? ` · ${bad}곳 아직 끊겼어요` : ""}</div><div class="lkchips">${chips}</div></div>`;
+  }
   function fbText() { return fb.step === "sentence" ? curSent().s.text : fb.ref.word; }
+  // ---------- 원어민 대비 연음 % ----------
+  // 원어민 음성(TTS)도 같은 방법으로 채점해서 연음 지점별 점수를 견줘요.
+  // 문장마다 한 번만 재고 이 기기에 저장해 둬서, Azure 사용량이 다시 들지 않아요.
+  const NATIVE_KEY = "nativelab.nativeLink.v1";
+  function nativeCache() { try { return JSON.parse(localStorage.getItem(NATIVE_KEY)) || {}; } catch (e) { return {}; } }
+  function saveNative(text, v) { try { const c = nativeCache(); c[text] = v; localStorage.setItem(NATIVE_KEY, JSON.stringify(c)); } catch (e) {} }
+  async function nativeLinks(sent) {
+    const hit = nativeCache()[sent.text]; if (hit) return hit;
+    const url = await nativeUrl(sent.text); if (!url) return null;
+    const blob = await (await fetch(url)).blob();
+    const words = sent.tokens.map(t => ({ text: t.text, ipa: t.ipa, linkNext: t.linkNext }));
+    const res = await Assessor.assess(words, [], C.feedback, { blob, seconds: 3 });
+    if (!res || res.mock || res.fallback || res.noSpeech) return null;
+    const v = Judge.links(res, sent.tokens).map(l => ({ after: l.after, score: l.score }));
+    saveNative(sent.text, v);
+    return v;
+  }
+  function nativeRatio(mine, nat) {
+    const per = mine.map(l => { const n = nat.find(x => x.after === l.after); return { after: l.after, type: l.type, me: l.score, native: n ? n.score : null }; });
+    const base = per.filter(x => x.native != null && x.native > 0);  // 원어민도 끊은 곳은 빼고 견줘요
+    if (!base.length) return null;
+    const me = base.reduce((a, x) => a + Math.min(x.me, x.native), 0), nt = base.reduce((a, x) => a + x.native, 0);
+    return { pct: Math.round(100 * me / nt), per };
+  }
+  async function loadNativeLink() {
+    const f = fb; if (!f || f.native || f.nativeLoading) return;
+    f.nativeLoading = true; if (fb === f) render();
+    try { const nat = await nativeLinks(curSent().s); f.native = nat ? nativeRatio(f.links, nat) || { none: true } : { none: true }; }
+    catch (e) { f.native = { none: true }; }
+    f.nativeLoading = false;
+    if (fb === f) render();
+  }
+  function nativeLinkHTML(f) {
+    if (!f.score || !f.score.linkFocus || !f.links || !f.links.length) return "";
+    if (f.nativeLoading) return `<div class="note" style="font-size:12px;margin:0">원어민 연음과 견주는 중…</div>`;
+    if (!f.native || f.native.none) return "";
+    const lab = t => (C.linkingTypes[t] || { label: t === "V+V" ? "모음+모음" : t }).label;
+    const gaps = f.native.per.filter(x => x.native != null && x.me < x.native).map(x => lab(x.type));
+    return `<div class="natlk"><span>원어민 대비 연음</span><b>${f.native.pct}%</b>${gaps.length ? `<small>원어민보다 덜 이어진 곳: ${esc([...new Set(gaps)].join(", "))}</small>` : `<small>원어민만큼 이어 말했어요!</small>`}</div>`;
+  }
   async function loadFbCompare() {
     if (!fb || !fb.rec || fb.cmp || fb.cmpLoading) return;
     const f = fb; f.cmpLoading = true;
@@ -581,7 +661,7 @@
       : `<div class="stamp ${low ? "substitution" : fb.verdict}"><b>${fb.mainScore}</b><span>${low ? "재훈련" : fb.verdict === "pass" ? "통과!" : "한 번 더!"}</span></div>`;
     let head;
     if (isSent) head = `<div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div class="sent" style="font-size:20px">${sentenceHTML(curSent().s, fb.links)}</div></div>${stamp}</div>
-      <div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>정확도<b>${fb.score.accuracy}</b></div><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div></div>`;
+      ${fb.score.linkFocus ? `<div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div><div>정확도<b>${fb.score.accuracy}</b></div></div>` : `<div class="scorebox card" style="padding:10px;flex-direction:row;display:grid"><div>정확도<b>${fb.score.accuracy}</b></div><div>연음<b>${fb.score.linking}</b></div><div>억양<b>${fb.score.prosody}</b></div><div>유창성<b>${fb.score.fluency}</b></div></div>`}${linkSummary(fb.links)}${nativeLinkHTML(fb)}`;
     else head = `<div style="display:flex;align-items:center;justify-content:space-between"><div><div class="word-big">${esc(fb.ref.word)}</div><div class="ipa">/${esc(fb.ref.ipa)}/</div></div>${stamp}</div>`;
 
     const hasSpec = !!(tSnd && tSnd.spectrum);
@@ -651,6 +731,18 @@
 
   function checkCard(n) {
     const r = checkResult(n);
+    if (r.linking) {
+      const name = k => (C.linkingTypes[k] || { label: k === "V+V" ? "모음+모음" : k }).label;
+      const chip = k => { const x = r.info[k], ok = x && x.score >= r.need;
+        return `<span class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:64px">${esc(name(k))}<span>${x ? x.score : "-"}</span></span>`; };
+      const low = r.all.filter(k => !(r.info[k] && r.info[k].score >= r.need));
+      return `<div class="card" style="gap:10px;border-color:${r.passed ? "var(--main)" : "var(--c)"}">
+      <div class="kv"><b style="font-size:16px">${r.rule.stage}단계 연음 점검 결과</b><b class="en" style="font-size:20px;color:${r.passed ? "var(--main)" : "var(--c)"}">평균 ${r.avg}</b></div>
+      <div class="stickers">${r.all.map(chip).join("")}</div>
+      <div class="fbline" style="font-size:15px;color:${r.passed ? "var(--main)" : "var(--c)"}">${r.passed ? `${r.rule.stage}단계 통과! ${r.rule.stage + 1}단계로 넘어갈 준비가 됐어요.` : r.done.length < r.all.length ? `아직 ${r.all.length - r.done.length}개 규칙 문장이 남았어요.` : `평균이 ${r.need}점이 되려면 ${r.need - r.avg}점이 더 필요해요.`}</div>
+      <span class="note" style="font-size:12px">${esc(r.rule.rule)}. ${low.length ? `${r.need}점 아래 규칙: ${low.map(name).join(", ")}. ` : ""}오늘의 문장 단계를 다시 하면 더 좋은 점수로 바뀌어요${r.passed ? "" : ". 다음 날 진도는 그대로 이어가요"}.</span>
+    </div>`;
+    }
     const chip = m => { const x = r.info[m]; const ok = x && x.stable;
       return `<button class="stk ${ok ? "pass" : x ? "unstable" : ""}" style="min-width:44px;border:0;font:inherit;cursor:pointer" data-act="practice" data-s="${esc(m)}" aria-label="${esc(m)} 연습하기">${esc(m)}<span>${x ? x.score : "-"}</span></button>`; };
     const weakOnes = r.all.filter(m => !(r.info[m] && r.info[m].stable));
@@ -858,6 +950,7 @@
       } else if (fb.step === "sentence" && flow.sents && (flow.k || 0) < flow.sents.length - 1) { flow.k = (flow.k || 0) + 1; ui = {}; go("learn"); }
       else { ui = {}; go("learn"); setTimeout(nextStep, 0); }
     },
+    peek: () => { ui.peek = !ui.peek; render(); },
     sentNext: () => { ui = {}; if (flow.sents && (flow.k || 0) < flow.sents.length - 1) { flow.k = (flow.k || 0) + 1; render(); } else nextStep(); },
     retrain: () => { const t = fbText(); ui = { tab: "sag" }; go("learn"); Tts.speak(t, 0.8); },
     goto: el => go(el.dataset.to),

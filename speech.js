@@ -211,6 +211,66 @@
       });
     });
   }
+  // ---------- 3단계 연음: 빠지거나 섞이는 소리는 소리 채점에서 빼요 ----------
+  // tell‿him의 h, last‿night의 t, did‿you의 d·y, not‿bad의 t, 약하게 줄인 기능어 모음은
+  // 원래 그렇게 소리 나지 않는 게 맞아서, 소리 오류가 아니라 연음 판정(links)으로 봐요.
+  const FUNC = ["a", "an", "of", "and", "can", "for", "or", "to", "the", "some", "at", "from", "as", "but"];
+  const VOWELS = ["i", "ɪ", "e", "ɛ", "æ", "ə", "ʌ", "ɑ", "ɔ", "o", "u", "ʊ", "ɚ", "eɪ", "aɪ", "oʊ", "aʊ", "ɔɪ"];
+  const bare = t => String(t || "").toLowerCase().replace(/[.,?!]/g, "");
+  function relaxedAt(refWords, wi, pi, ph, n) {
+    const rw = refWords[wi], prev = wi > 0 ? refWords[wi - 1].linkNext : null, cur = rw.linkNext, last = pi === n - 1;
+    if (prev === "hdrop" && pi === 0 && ph === "h") return "hdrop";
+    if (cur === "elide" && last && (ph === "t" || ph === "d")) return "elide";
+    if (cur === "assim" && last && (ph === "t" || ph === "d")) return "assim";
+    if (prev === "assim" && pi === 0 && ph === "j") return "assim";
+    if (cur === "stop" && last && ph === "t") return "stop";
+    if ((cur === "weak" || prev === "weak") && FUNC.includes(bare(rw.text)) && VOWELS.includes(ph)) return "weak";
+    return null;
+  }
+  function relaxLinked(result, refWords, items) {
+    if (!refWords) return;
+    const words = result.NBest[0].Words;
+    items.forEach(it => {
+      const w = words[it.word]; if (!w || !refWords[it.word]) return;
+      const why = relaxedAt(refWords, it.word, it.index, it.phoneme, w.Phonemes.length);
+      if (why) { it.target = false; it.relaxed = why; it.verdict = "pass"; it.errorKey = null; }
+    });
+  }
+  // ---------- 연음 점수: 연음을 '했다는 증거'로 매겨요 ----------
+  // 또박또박 읽었다고 깎는 게 아니라, 연음 지점마다 실제로 이어 붙였는지·규칙대로 줄였는지를 봐요.
+  //   끊김(쉼 감지 또는 틈이 김) → 0점
+  //   이어 붙임 + 규칙 증거 → 100점 (예: h가 거의 안 들림, t·d가 빠짐, 기능어가 짧음)
+  //   이어 붙였지만 규칙 증거가 없음 → 60점 ("붙이긴 했어요. h까지 빼면 완성")
+  const LINK_FB = { elide: "elide>full", hdrop: "hdrop>full", assim: "assim>separate", weak: "weak>full", stop: "stop>release" };
+  const GAP_MS = { stop: 250 };
+  const ms = x => (x || 0) / 10000;
+  const acc = p => p && p.PronunciationAssessment ? p.PronunciationAssessment.AccuracyScore : 0;
+  // true: 규칙대로 연음한 증거 있음 · false: 규칙이 안 보임 · null: 이어 붙인 것 자체가 증거
+  function linkEvidence(type, w1, w2, t1, t2, gapMs) {
+    const p1 = w1.Phonemes || [], p2 = w2.Phonemes || [], end = p1[p1.length - 1], first = p2[0];
+    const td = p => p && (p.Phoneme === "t" || p.Phoneme === "d");
+    if (type === "hdrop") return !(first && first.Phoneme === "h") || acc(first) < 60 || ms(first.Duration) < 40;
+    if (type === "elide") return !td(end) || acc(end) < 60 || ms(end.Duration) < 40;
+    if (type === "assim") {
+      const j = first && first.Phoneme === "j" ? first : null;
+      return gapMs <= 30 && (!td(end) || ms(end.Duration) < 70 || acc(end) < 70 || (j && (acc(j) < 70 || ms(j.Duration) < 40)));
+    }
+    if (type === "weak") {
+      const fw = FUNC.includes(bare(t2.text)) ? w2 : FUNC.includes(bare(t1.text)) ? w1 : null;
+      if (!fw) return null;
+      const v = (fw.Phonemes || []).find(p => VOWELS.includes(p.Phoneme));
+      return ms(fw.Duration) <= 200 || (v && acc(v) < 60);
+    }
+    if (type === "flap") {
+      const durs = p1.map(p => p.Duration || 0).filter(Boolean);
+      const t = p1.slice().reverse().find(p => p.Phoneme === "t" || p.Phoneme === "d");
+      if (!t || !t.Duration) return null;
+      return ms(t.Duration) <= 45 || (durs.length > 1 && t.Duration / median(durs) <= 0.6);
+    }
+    if (type === "stop") return !(end && end.Phoneme === "t") || ms(end.Duration) <= 90;
+    return gapMs <= 40 ? true : null;   // C+V · C+C · V+V · reduce: 틈 없이 붙으면 완성
+  }
+
   const Judge = {
     phonemes,
     rawPhonemes,
@@ -230,6 +290,7 @@
         items.push({ word: wi, index: pi, phoneme: p.Phoneme, heard: top || "∅", score: pa.AccuracyScore, verdict, errorKey, target: targets.includes(p.Phoneme) });
       }));
       judgeSpecials(result, targets, feedback, refWords, items);
+      relaxLinked(result, refWords, items);
       return items;
     },
     links(result, tokens) {
@@ -239,16 +300,33 @@
         const gap = words[i + 1].Offset - (words[i].Offset + words[i].Duration);
         const br = words[i + 1].PronunciationAssessment.Feedback;
         const conf = br && br.Prosody && br.Prosody.Break && br.Prosody.Break.UnexpectedBreak ? br.Prosody.Break.UnexpectedBreak.Confidence : 0;
-        out.push({ after: i, gapMs: Math.max(0, Math.round(gap / 10000)), broken: conf >= BREAK_CONF || gap > BREAK_GAP_TICKS });
+        const type = tk.linkNext, gapMs = Math.max(0, Math.round(gap / 10000));
+        const tooLong = gapMs > (GAP_MS[type] || BREAK_GAP_TICKS / 10000);
+        const joined = !tooLong && (type === "stop" || conf < BREAK_CONF);   // 막힌 t는 잠깐 멈추는 게 맞아요
+        const ev = joined ? linkEvidence(type, words[i], words[i + 1], tk, tokens[i + 1], gapMs) : false;
+        const score = !joined ? 0 : ev === false ? 60 : ev === true ? 100 : 80;
+        const state = !joined ? "broken" : score >= 80 ? "done" : "partial";
+        out.push({ after: i, type, gapMs, score, state, broken: state === "broken",
+                   errorKey: state === "done" ? null : state === "broken" ? "link>break" : (LINK_FB[type] || null) });
       });
       return out;
     },
-    // 문장 점수: 정확도 35, 연음 20, 억양 25, 유창성 20
-    sentenceScore(result, links) {
+    // 문장 점수
+    //  1·2단계: 정확도 35, 연음 20, 억양 25, 유창성 20
+    //  3단계(연음 중심): 연음 50, 억양 25, 유창성 15, 정확도 10. 정확도는 연음으로 빠지는 소리를 빼고 계산해요.
+    sentenceScore(result, links, opt) {
+      opt = opt || {};
       const pa = result.NBest[0].PronunciationAssessment;
-      const linkPct = links.length ? 100 * links.filter(l => !l.broken).length / links.length : 100;
-      const parts = { accuracy: pa.AccuracyScore, linking: Math.round(linkPct), prosody: pa.ProsodyScore || 0, fluency: pa.FluencyScore || 0 };
-      parts.total = Math.round(parts.accuracy * .35 + parts.linking * .20 + parts.prosody * .25 + parts.fluency * .20);
+      const linkPct = links.length ? links.reduce((a, l) => a + (l.score != null ? l.score : l.broken ? 0 : 100), 0) / links.length : 100;
+      let accuracy = pa.AccuracyScore;
+      if (opt.linkFocus && opt.items) {
+        const kept = opt.items.filter(x => !x.relaxed);
+        if (kept.length) accuracy = Math.round(kept.reduce((a, x) => a + x.score, 0) / kept.length);
+      }
+      const parts = { accuracy, linking: Math.round(linkPct), prosody: pa.ProsodyScore || 0, fluency: pa.FluencyScore || 0 };
+      const w = opt.linkFocus ? { accuracy: .10, linking: .50, prosody: .25, fluency: .15 } : { accuracy: .35, linking: .20, prosody: .25, fluency: .20 };
+      parts.total = Math.round(parts.accuracy * w.accuracy + parts.linking * w.linking + parts.prosody * w.prosody + parts.fluency * w.fluency);
+      parts.linkFocus = !!opt.linkFocus;
       return parts;
     }
   };
