@@ -39,6 +39,11 @@
     return `<nav class="tabs" aria-label="메뉴">${items.map(([k, t]) =>
       `<a href="#${k}" class="${on === k ? "on" : ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICON[k]}</svg>${t}</a>`).join("")}</nav>`;
   }
+  // 오른쪽 위 이름 버튼: 누르면 '다른 이름으로 바꾸기 / 나가기' 메뉴가 열려요 (탭 화면에서만)
+  function who() {
+    const l = L(); if (!l) return "";
+    return `<div class="who"><button class="who-btn" data-act="whoMenu" aria-haspopup="menu" aria-expanded="${ui.who ? "true" : "false"}"><span>${esc(l.name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${ui.who ? `<div class="who-menu" role="menu"><div class="who-head">${esc(l.name)}님으로 들어와 있어요</div><button role="menuitem" data-act="switchUser">다른 이름으로 바꾸기</button><button role="menuitem" data-act="exitApp">나가기</button></div>` : ""}</div>`;
+  }
   function toast(msg) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; app.appendChild(t);
     setTimeout(() => t.remove(), 2600);
@@ -269,7 +274,7 @@
     }
     return `<div class="screen">
       <div class="top"><div><span class="mut" style="font-size:13px">${fmtLong(t)} · ${weekNo()}주차</span><h1>오늘의 한 문장</h1></div>
-      <div class="bar" style="gap:8px">${st ? `<span class="pill">${ICON.flame}${st}일 연속</span>` : ""}<a class="icon-btn" href="#settings" aria-label="설정">${ICON.gear}</a></div></div>
+      <div class="bar" style="gap:8px">${st ? `<span class="pill">${ICON.flame}${st}일 연속</span>` : ""}${who()}<a class="icon-btn" href="#settings" aria-label="설정">${ICON.gear}</a></div></div>
       <div class="week" aria-label="이번 주 도장">${week}</div>
       ${main}
       <a href="#schedule" class="card" style="text-decoration:none;color:inherit;gap:8px;padding:14px 16px">
@@ -674,7 +679,7 @@
     const dash = (2 * Math.PI * 38) * p / 100;
     const od = overdue(), e = endDate();
     return `<div class="screen">
-      <div class="top"><h1>전체 일정</h1><span class="pill dark">OPIc까지 D-${Math.max(0, daysBetween(t, e))}</span></div>
+      <div class="top"><h1>전체 일정</h1><div class="bar" style="gap:8px"><span class="pill dark">OPIc까지 D-${Math.max(0, daysBetween(t, e))}</span>${who()}</div></div>
       <div class="seg"><button class="on">24주 로드맵</button><button data-act="goto" data-to="calendar">이번 달 달력</button></div>
       <div class="card"><div style="display:flex;align-items:center;gap:16px">
         <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="전체 진도율 ${p}%"><circle cx="48" cy="48" r="38" fill="none" stroke="#EEE7DA" stroke-width="12"/><circle cx="48" cy="48" r="38" fill="none" stroke="#127A74" stroke-width="12" stroke-linecap="round" stroke-dasharray="${Math.max(0.1, dash)} 239" transform="rotate(-90 48 48)"/><text x="48" y="55" text-anchor="middle" font-family="Nunito,sans-serif" font-size="24" font-weight="900" fill="#173F44">${p}%</text></svg>
@@ -703,7 +708,7 @@
     }
     const od = overdue();
     return `<div class="screen">
-      <div class="top"><h1>전체 일정</h1>${od ? `<span class="pill warn">${od}일 밀림</span>` : ""}</div>
+      <div class="top"><h1>전체 일정</h1><div class="bar" style="gap:8px">${od ? `<span class="pill warn">${od}일 밀림</span>` : ""}${who()}</div></div>
       <div class="seg"><button data-act="goto" data-to="schedule">24주 로드맵</button><button class="on">이번 달 달력</button></div>
       <div class="card" style="gap:10px">
         <div class="kv"><button class="icon-btn" data-act="month" data-d="-1" aria-label="이전 달">‹</button><b style="font-size:17px">${m.getFullYear()}년 ${m.getMonth() + 1}월</b><button class="icon-btn" data-act="month" data-d="1" aria-label="다음 달">›</button></div>
@@ -724,7 +729,7 @@
     const order = []; C.days.forEach(d => base(d).forEach(s => { if (!order.includes(s)) order.push(s); }));
     const weak = l.weak.map(k => C.feedback[k]).filter(Boolean);
     return `<div class="screen">
-      <div class="top"><h1>연습</h1></div>
+      <div class="top"><h1>연습</h1>${who()}</div>
       ${checkPractice()}
       <div class="card"><b>약점 복습</b>${weak.length ? `<div class="list">${weak.map(f => `<div class="it"><span class="tag c en">${esc(f.target)} → ${esc(f.actual)}</span><span style="flex:1">${esc(f.diagnosis)}</span><button class="chip" style="flex:none" data-act="practice" data-s="${esc(f.target)}">연습</button></div>`).join("")}</div>`
         : `<p class="note" style="margin:0">같은 오류가 다른 날 3번 나오면 여기에 올라와요. 아직 없어요.</p>`}</div>
@@ -755,7 +760,7 @@
     const errs = Object.entries(l.errorLog).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
     const TYPE = { words: "단어", sentence: "문장", speaking: "말하기" };
     return `<div class="screen">
-      <div class="top"><h1>기록</h1><span class="pill dark">${Store.completedCount()}일 완료</span></div>
+      <div class="top"><h1>기록</h1><div class="bar" style="gap:8px"><span class="pill dark">${Store.completedCount()}일 완료</span>${who()}</div></div>
       <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px"><div><span class="mut" style="font-size:12px">시도</span><div class="big-num">${at.length}</div></div><div><span class="mut" style="font-size:12px">문장 평균</span><div class="big-num">${avg(sent)}</div></div><div><span class="mut" style="font-size:12px">연속</span><div class="big-num">${streak()}일</div></div></div>
       <div class="card"><b>소리별 평균</b>${Object.keys(bySound).length ? `<div class="list">${Object.entries(bySound).map(([s, a]) => `<div class="it"><span class="en" style="font-size:18px;font-weight:800;width:32px">${esc(s)}</span><div class="prog" style="flex:1;height:8px"><i style="width:${avg(a)}%"></i></div><span class="s">${avg(a)}</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">단어를 따라 말하면 소리별 점수가 쌓여요.</p>'}</div>
       <div class="card"><b>자주 나온 오류</b>${errs.length ? `<div class="list">${errs.map(([k, d]) => `<div class="it"><span class="tag c en">${esc(k.replace(">", " → "))}</span><span>${esc((C.feedback[k] || {}).diagnosis || "")}</span><span class="s" style="font-size:13px">${d.length}일</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">아직 없어요.</p>'}</div>
@@ -859,6 +864,9 @@
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },
     practice: el => startPractice(el.dataset.s),
     logout: () => { Store.logout(); go("login"); },
+    whoMenu: () => { ui.who = !ui.who; render(); },
+    switchUser: () => { ui = {}; Store.logout(); go("login"); },
+    exitApp: () => { ui = {}; Store.logout(); go("login"); setTimeout(() => toast("나갔어요. 기록은 저장돼 있어서 다시 들어오면 이어서 할 수 있어요"), 60); },
     adminIn: async () => {
       const pw = document.getElementById("adminPw").value; if (!pw) { toast("비밀번호를 적어 주세요"); return; }
       try { ui.admin = await Store.adminData(pw); ui.adminPw = pw; ui.adminOk = true; render(); }
@@ -890,6 +898,9 @@
     const el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
     const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el); }
   });
+  // 메뉴 바깥을 누르거나 Esc를 누르면 메뉴를 닫아요
+  document.addEventListener("click", e => { if (ui && ui.who && !e.target.closest(".who")) { ui.who = false; render(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && ui && ui.who) { ui.who = false; render(); } });
   app.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "newName") ACT.addName(); });
 
   // ---------- 시작 ----------

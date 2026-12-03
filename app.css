@@ -170,3 +170,13 @@ h1, h2, h3 { margin: 0; font-weight: 900; text-wrap: balance; }
 .sentdots { display: flex; gap: 4px; margin-top: -4px; }
 .sentdots i { flex: 1; height: 4px; border-radius: 2px; background: var(--line, #E8E0D2); }
 .sentdots i.done { background: var(--main); opacity: .45; } .sentdots i.on { background: var(--l, #6352C8); }
+
+/* 오른쪽 위 이름 버튼과 메뉴 */
+.who { position: relative; }
+.who-btn { height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; max-width: 132px; cursor: pointer; }
+.who-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-btn svg { flex: none; color: var(--mut); }
+.who-menu { position: absolute; right: 0; top: 50px; z-index: 30; min-width: 200px; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px; display: flex; flex-direction: column; }
+.who-head { font-size: 12px; color: var(--mut); padding: 8px 12px 6px; }
+.who-menu button { text-align: left; background: none; border: 0; border-radius: 10px; padding: 12px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.who-menu button:hover, .who-menu button:focus-visible { background: var(--done-bg); }
