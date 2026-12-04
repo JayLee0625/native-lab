@@ -246,7 +246,7 @@
   function vLogin() {
     const ls = Store.learners();
     return `<div class="screen">
-      <div style="padding-top:28px"><span class="eyebrow en" style="color:var(--main)">NATIVE LAB</span><h1 style="font-size:30px;margin-top:6px">누구로 들어갈까요?</h1>
+      <div style="padding-top:20px"><img src="og.jpg" alt="Native Lab · 입이 먼저 기억하는 발음" width="1200" height="630" style="display:block;width:100%;height:auto;border-radius:18px;margin-bottom:18px"><h1 style="font-size:28px">누구로 들어갈까요?</h1>
       <p class="note">기록은 이름별로 따로 저장돼요.</p></div>
       ${ls.length ? `<div class="names">${ls.map(l => `<button data-act="pick" data-name="${esc(l.name)}"><span>${esc(l.name)}</span><span class="mut" style="font-size:13px;font-weight:500">Day ${Math.max(l.remoteCompleted || 0, Object.values(l.days).filter(d => d.completedAt).length)}/${CFG.totalDays}</span></button>`).join("")}</div>` : ""}
       <div class="card">
