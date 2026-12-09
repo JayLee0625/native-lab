@@ -1087,7 +1087,7 @@
   function alRow(x, i, kind, key, best) {
     const b = best[x.id];
     return `<button class="it" style="width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:8px 0" data-act="alGo" data-kind="${kind}" data-key="${esc(key)}" data-i="${i}">
-      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">${esc(x.translation)}</span><span class="mut" style="font-size:12px">${esc(kind === "topic" ? alSkill(x.skill).label : alTopic(x.topic).label)}</span></span>
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">${esc(x.translation)}</span><span class="mut" style="font-size:12px">${x.form && ALP().forms ? esc(ALP().forms[x.form]) + " · " : ""}${esc(kind === "topic" ? alSkill(x.skill).label : alTopic(x.topic).label)}</span></span>
       <span class="tag ${b == null ? "" : b >= 80 ? "v" : "c"}" style="flex:none">${b == null ? "안 함" : b + "점"}</span></button>`;
   }
   function alGroupCard(kind, key, title, sub, extra, items, best) {
@@ -1100,11 +1100,32 @@
       ${open ? `<div class="list">${items.map((x, i) => alRow(x, i, kind, key, best)).join("")}</div>` : ""}
     </div>`;
   }
+  const ytUrl = id => "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+  function vLecture(A, best) {
+    const L = A.lectures, vid = n => L.videos.find(v => v.no === n);
+    const vlink = v => `<a href="${ytUrl(v.id)}" target="_blank" rel="noopener" style="font-size:13px;line-height:1.45">▶ ${esc(v.title)}${v.mins ? ` <span class="mut">(${esc(v.mins)})</span>` : ""}</a>`;
+    const cards = L.strategies.map((s, i) => {
+      const its = A.items.filter(x => x.skill === s.skill), done = its.filter(x => best[x.id] != null).length;
+      const open = ui.lecOpen === s.key;
+      return `<div class="card" style="gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${i + 1}. ${esc(s.title)}</b><button class="chip" style="flex:none" data-act="lecOpen" data-k="${esc(s.key)}">${open ? "접기" : "펼치기"}</button></div>
+        <p class="note" style="margin:0">${esc(s.why)}</p>
+        ${open ? `<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${s.steps.map(x => `<li${/^[①-⑳]/.test(x) ? ' style="list-style:none;margin-left:-18px"' : ""}>${esc(x)}</li>`).join("")}</ul>
+          <div class="tip" style="margin:0"><b>팁</b> ${esc(s.tip)}</div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span class="mut" style="font-size:12px">관련 영상</span>${s.videos.map(n => vid(n)).filter(Boolean).map(vlink).join("")}</div>` : ""}
+        <div class="row" style="justify-content:flex-start;align-items:center;gap:8px">${practiceBtn(s.skill, `${alSkill(s.skill).label} 문장 연습`)}<span class="mut" style="font-size:12px">${done}/${its.length}문장</span></div>
+      </div>`; }).join("");
+    const all = ui.lecAll ? `<div class="list">${L.videos.map(v => { const st = L.strategies.find(s => s.key === v.strat);
+      return `<div class="it" style="flex-direction:column;align-items:stretch;gap:3px;padding:8px 0">${vlink(v)}<span style="font-size:13px">${esc(v.point)}</span>${st ? `<span class="mut" style="font-size:12px">${esc(st.title)}</span>` : ""}</div>`; }).join("")}</div>` : "";
+    return `<div class="tip" style="display:block;line-height:1.5">${esc(L.note)}<div class="mut" style="font-size:12px;margin-top:4px">출처: <a href="${esc(L.source.url)}" target="_blank" rel="noopener">${esc(L.source.label)}</a></div></div>
+      ${cards}
+      <div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>영상 목록 ${L.videos.length}개</b><button class="chip" style="flex:none" data-act="lecAll">${ui.lecAll ? "접기" : "모두 보기"}</button></div>${all}</div>`;
+  }
   function vAl() {
     const A = ALP();
     if (!A) return `<div class="screen"><div class="top"><h1>OPIc AL</h1>${who()}</div><div class="card"><p class="note">AL 연습 콘텐츠가 아직 없어요.</p></div></div>${tabs("practice")}`;
     const best = alBest(), tr = A.trend;
-    const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ["test", "모의 테스트"]].map(([k, l]) => `<button class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
+    const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ...(A.lectures ? [["lecture", "강의 노트"]] : []), ["test", "모의 테스트"]].map(([k, l]) => `<button class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
     const trend = `<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${tr.year} OPIc 출제 흐름</b><button class="chip" style="flex:none" data-act="alTrend">${ui.alTrend ? "접기" : "자세히"}</button></div>
       <p class="note" style="margin:0">${esc(tr.summary)}</p>
       ${ui.alTrend ? `<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${tr.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
@@ -1122,6 +1143,8 @@
         return alGroupCard("skill", k, sk.label, `<p class="note" style="margin:0">${esc(sk.how)}</p>`,
           `<div class="tip" style="margin:0"><span class="frames" style="margin:0">${sk.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>`,
           A.items.filter(x => x.skill === k), best); }).join("");
+    } else if (alTab === "lecture" && A.lectures) {
+      body = vLecture(A, best);
     } else {
       const rec = Store.dayState(120).tests || {};
       body = `<div class="tip"><b>실제 시험처럼</b> ${esc(A.testNote)} 끝나면 받아쓰기·발음 채점으로 예상 등급과 추가 학습이 나와요.</div>${lastExam ? `<button class="btn ghost" data-act="examBack">방금 본 시험 결과 다시 보기</button>` : ""}` + A.tests.map(t => { const r = rec[t.no];
@@ -1131,7 +1154,7 @@
     }
     return `<div class="screen">
       <div class="top"><h1>OPIc AL</h1>${who()}</div>
-      ${seg}${alTab !== "test" ? trend : ""}${body}
+      ${seg}${alTab === "topic" || alTab === "skill" ? trend : ""}${body}
       <a class="btn ghost" href="#practice">연습 탭으로</a>
     </div>${tabs("practice")}`;
   }
@@ -1424,6 +1447,8 @@
     practice: el => startPractice(el.dataset.s),
     alTab: el => { alTab = el.dataset.tab; ui.alOpen = null; try { localStorage.setItem("nativelab.alTab", alTab); } catch (e) {} render(); },
     alTrend: () => { ui.alTrend = !ui.alTrend; render(); },
+    lecOpen: el => { ui.lecOpen = ui.lecOpen === el.dataset.k ? null : el.dataset.k; render(); },
+    lecAll: () => { ui.lecAll = !ui.lecAll; render(); },
     alOpen: el => { ui.alOpen = ui.alOpen === el.dataset.k ? null : el.dataset.k; render(); },
     alGo: el => { if (flow && !flow.al && !flow.test && !flow.practice && flow.day && mockRule(flow.day)) { const N = mockRule(flow.day).questions.length; if ((flow.q || 0) >= N && !Store.isDayDone(flow.day)) { Store.completeStage(flow.day, "linking"); Store.completeDay(flow.day); } }
       startAl(el.dataset.kind, el.dataset.key, +el.dataset.i); },
