@@ -196,7 +196,7 @@
     if (flow && flow.sents && flow.sents[flow.k || 0]) return flow.sents[flow.k || 0];
     const d = dayData(flow.day); return { s: Object.assign({ translation: d.translation }, d.sentence), day: d.day, role: "core", targets: dayTargets(d.day) };
   }
-  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장", check: "점검 문장", al: "AL 문장" };
+  const ROLE = { core: "오늘의 핵심 문장", new: "새 문장", review: "복습 문장", weak: "약점 소리 문장", check: "점검 문장", al: "AL 문장", low: "약한 문장" };
   // 3단계(글자 가리고 말하기): 첫 글자만 보여 주고 나머지는 가려요
   function hiddenHTML(sent) {
     return sent.tokens.map((tk, i) => {
@@ -357,13 +357,14 @@
   }
   function flowHeader() {
     const p = flowProgress();
-    return `<div class="bar"><a class="icon-btn" href="#${flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
+    return `<div class="bar"><a class="icon-btn" href="#${flow.free ? flow.back : flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
       <div class="flowbar" aria-label="${p.total}단계 중 ${p.done + 1}번째">${Array.from({ length: p.total }, (_, i) => `<span class="${i <= p.done ? "on" : ""}"></span>`).join("")}</div></div>`;
   }
   function nextStep() {
     const s = flowStage();
     flow.i = 0; ui = {};
     if (flow.practice) { go("practice"); return; }
+    if (flow.free) { ui = flow.peekN ? { dayPeek: flow.peekN } : {}; go(flow.back); return; }
     if (flow.al || flow.test) { go("al"); return; }
     if (flow.step < s.steps.length - 1) { flow.step++; render(); return; }
     Store.completeStage(flow.day, s.key);
@@ -444,8 +445,9 @@
   }
 
   function vSentence() {
+    if (flow.free) flow.day = curSent().day;
     const day = dayData(flow.day), e = curSent(), s = e.s, N = flow.sents ? flow.sents.length : 1, k = flow.k || 0, plan = planFor(day.day);
-    const once = (e.role === "review" || e.role === "weak") && flow.scored && flow.scored[k];
+    const once = !flow.free && (e.role === "review" || e.role === "weak") && flow.scored && flow.scored[k];
     const lt = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t]).filter(Boolean)[0];
     const ko = plan.mode === "korean" || plan.mode === "chunk" || plan.mode === "answer", chunk = plan.mode === "chunk" || plan.mode === "answer", hide = plan.mode === "hide" && !ui.peek, koHide = ko && !ui.peek;
     const ltypes = [...new Set(s.links.map(l => l.type))].map(t => C.linkingTypes[t] ? C.linkingTypes[t].label : t);
@@ -459,7 +461,7 @@
       : e.role === "core"
       ? (day.tone ? `${toneTag}${linkTag}` : `<span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span>${linkTag}`)
       : e.role === "check" ? (s.tone ? `<span class="tag c">규칙 ${esc(toneLab(e.note))}</span>` : `<span class="tag c">규칙 ${esc((C.linkingTypes[e.note] || { label: e.note === "V+V" ? "모음+모음" : e.note }).label)}</span>`)
-      : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${toneTag}${linkTag}`;
+      : `${e.role === "review" ? `<span class="tag v">Day ${e.day} · ${esc(e.note || "")}</span>` : ""}${e.role === "weak" ? `<span class="tag c">약점 ${esc(e.note || "")}</span>` : ""}${e.role === "low" ? `<span class="tag c">Day ${e.day} · 지난 최고 ${esc(e.note || "")}</span>` : ""}${toneTag}${linkTag}`;
     const peekBtn = plan.mode === "hide" ? `<button class="chip" style="flex:none;margin-left:auto" data-act="peek">${ui.peek ? "글자 가리기" : "글자 잠깐 보기"}</button>`
       : ko ? `<button class="chip" style="flex:none;margin-left:auto" data-act="peek">${ui.peek ? "영어 가리기" : "영어 보기"}</button>` : "";
     const nWords = s.tokens.length, nFocus = s.tone ? (s.tone.focus || []).length : 0;
@@ -472,12 +474,13 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tags}${peekBtn}</div></div>`;
     const tr = e.role === "check" ? stageCheckRule(day.day) : null;
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${e.role === "check" ? (tr && tr.type === "tone" ? "억양 점검 문장" : "연음 점검 문장") : ROLE[e.role] || "문장"}${e.role === "al" ? ` · ${esc(flow.alTitle)}` : ` · DAY ${day.day}`}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag l">${e.role === "check" ? (tr && tr.type === "tone" ? "억양 점검 문장" : "연음 점검 문장") : ROLE[e.role] || "문장"}${e.role === "al" ? ` · ${esc(flow.free ? alTopic(s.topic).label : flow.alTitle)}` : ` · DAY ${day.day}`}</span><span class="mut en" style="font-weight:800">${k + 1} / ${N}</span></div>
       <div class="sentdots" aria-hidden="true">${Array.from({ length: N }, (_, i) => `<i class="${i < k ? "done" : i === k ? "on" : ""}"></i>`).join("")}</div>
       ${card}
       ${plan.mode === "hide" && k === 0 ? `<div class="tip"><b>글자 가리고 말하기</b> 원어민 소리를 듣고 첫 글자와 뜻만 보고 말해요. 막히면 '글자 잠깐 보기'.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
       ${ask ? `<div class="tip"><b>${esc(ask.label)}</b> ${esc(ask.how)}<span class="frames">${ask.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>` : ""}
-      ${ask && k === 0 ? `<div class="tip"><b>AL 문장 연습</b> 한국어를 보고 영어로 통째로 말해요. 막히면 '영어 보기'. <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요. 점수는 진도에 영향을 주지 않고, 문장마다 가장 좋은 점수가 남아요.</div>` : ""}
+      ${flow.free && k === (flow.k0 || 0) ? `<div class="tip"><b>${esc(flow.alTitle)}</b> 말하면 점수·틀린 단어가 나오고, 피드백의 '목소리 비교'에서 원어민과 내 소리를 비교할 수 있어요. 점수는 진도에 영향을 주지 않고, 문장마다 가장 좋은 점수가 남아요.</div>` : ""}
+      ${ask && k === 0 && !flow.free ? `<div class="tip"><b>AL 문장 연습</b> 한국어를 보고 영어로 통째로 말해요. 막히면 '영어 보기'. <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요. 점수는 진도에 영향을 주지 않고, 문장마다 가장 좋은 점수가 남아요.</div>` : ""}
       ${chunk && k === 0 && !ask ? `<div class="tip"><b>${plan.mode === "answer" ? "통째로 말하기" : "OPIc 답변 조각"}</b> ${plan.mode === "answer" ? "답변 조각을 멈추지 않고 통째로 이어 말해요." : "3~4문장을 한 덩어리로 이어 말해요."} 한국어를 보고 영어로 말하고, 막히면 '영어 보기'. <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요.${N > 1 ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
       ${ko && !chunk && k === 0 ? `<div class="tip"><b>한국어 보고 말하기</b> 한국어 뜻만 보고 영어로 말해요. 막히면 원어민 소리를 듣거나 '영어 보기'. 영어에서 <b class="fw">굵은 단어</b>는 힘주고, ↗↘는 끝 방향, /는 잠깐 쉬는 곳이에요.${N > 1 && e.role !== "check" ? ` 오늘 문장 ${N}개: 새 → 복습 → 약점.` : ""}</div>` : ""}
       ${e.role === "check" && k === 0 ? (tr && tr.type === "tone" ? `<div class="tip"><b>${tr.stage}단계 억양 점검</b> 억양 규칙 ${tr.sentences.length}가지를 한 문장씩 말해요. 힘줄 단어·끝 방향을 ${tr.passTone}% 이상 맞히고, 음높이 폭이 원어민의 ${tr.passRange}% 이상이면 통과예요. 다시 하면 더 좋은 기록으로 바뀌어요.</div>`
@@ -671,9 +674,10 @@
     const tItems = items.filter(x => x.target);
     fb.verdict = tItems.some(x => x.verdict === "substitution") ? "substitution" : tItems.some(x => x.verdict === "unstable") ? "unstable" : "pass";
     fb.mainScore = step === "sentence" ? fb.score.total : Math.round(tItems.reduce((a, x) => a + x.score, 0) / Math.max(1, tItems.length));
-    if (flow.al) { const id = curSent().s.id, best = Object.assign({}, Store.dayState(120).alBest || {});
+    if (step === "sentence" && curSent().role === "al") { const id = curSent().s.id, best = Object.assign({}, Store.dayState(120).alBest || {});
       if (!best[id] || fb.mainScore >= best[id]) { best[id] = fb.mainScore; Store.setDayInfo(120, "alBest", best); } }
-    Store.addAttempt({ type: step, day: flow.al ? null : flow.day || null, al: flow.al ? curSent().s.id : undefined, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
+    else if (step === "sentence" && curSent().role !== "check" && !result.mock) saveSentBest(curSent(), fb.mainScore);
+    Store.addAttempt({ type: step, day: flow.al ? null : flow.day || null, free: flow.free ? curSent().day : undefined, al: flow.al && curSent().role === "al" ? curSent().s.id : undefined, sound: targets.join("+"), text: words.map(w => w.text).join(" "), score: fb.mainScore, verdict: fb.verdict, errors: fb.errors, mock: !!result.mock });
     // 3단계 연음 점검: 규칙별 문장 점수를 저장해요 (다시 하면 더 좋은 점수로)
     if (step === "sentence" && !flow.practice && curSent().role === "check" && toneCheckRule(flow.day)) {
       const rule = curSent().note, info = Object.assign({}, Store.dayState(flow.day).toneCheck || {}), prev = info[rule];
@@ -1035,10 +1039,11 @@
         <span class="mut" style="font-size:12px">실전 느낌을 위해 질문은 그날 처음 보게 했어요.</span></div>`;
     } else {
       const list = cr ? linkCheckSents(n) : daySentences(n);
-      body = `<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">연습 문장 ${list.length}개</b>${list.map(x => {
+      body = `<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">연습 문장 ${list.length}개</b><span class="mut" style="font-size:12px;margin-top:-4px">▶ 원어민 듣기 · 🎙 녹음하면 점수와 원어민 비교가 나와요</span>${list.map((x, i) => {
         const tr = x.s.translation || "";
         const roleLab = x.role === "weak" ? "약점 소리 문장 · 지금 기록 기준" : x.role === "review" ? `복습 · ${esc(x.note || "")}` : ROLE[x.role] || "";
-        return `<div class="card" style="gap:6px;padding:12px 14px;border-radius:16px"><div class="kv"><span class="tag ${x.role === "weak" ? "c" : x.role === "review" ? "v" : "l"}">${roleLab}</span>${say(x.s.text, "이 문장 원어민 듣기")}</div>
+        const b = sentBest(x.s.text);
+        return `<div class="card" style="gap:6px;padding:12px 14px;border-radius:16px"><div class="kv"><span class="tag ${x.role === "weak" ? "c" : x.role === "review" ? "v" : "l"}">${roleLab}</span><span style="display:flex;gap:6px;align-items:center">${b != null ? `<span class="tag ${b >= WEAK_SENT ? "v" : "c"}">최고 ${b}점</span>` : ""}${say(x.s.text, "이 문장 원어민 듣기")}<button class="chip" style="flex:none;min-height:36px;padding:0 10px" data-act="peekRec" data-n="${n}" data-i="${i}" aria-label="이 문장 녹음해서 채점받기"><span style="color:var(--main);display:flex">${ICON.mic.replace('width="40" height="40"', 'width="16" height="16"')}</span></button></span></div>
           <div class="en" style="font-size:16px;font-weight:700;line-height:1.4">${esc(x.s.text)}</div>${tr ? `<span class="mut" style="font-size:13px">${esc(tr)}</span>` : ""}</div>`;
       }).join("")}</div>`;
     }
@@ -1065,10 +1070,41 @@
           <button class="icon-btn" data-act="peekClose" aria-label="닫기">✕</button></div>
         ${pts.length ? `<div class="card" style="gap:8px;padding:14px"><b style="font-size:15px">오늘의 포인트</b>${ptHTML}</div>` : ""}
         ${body}${spHTML}${doneHTML}
-        <p class="note" style="margin:0">미리보기에서는 보고 듣기만 할 수 있어요. 공부는 순서대로 그날 해요.</p>
+        <p class="note" style="margin:0">미리보기에서 녹음한 점수는 진도에 영향을 주지 않아요. 도장은 순서대로 그날 공부할 때 받아요.</p>
       </div>`;
   }
 
+
+  // ---------- 문장별 최고 점수 · 약한 문장 ----------
+  const WEAK_SENT = 80;
+  function sentKey(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function sentBest(text) { const v = (Store.dayState(120).sentBest || {})[sentKey(text)]; return v ? v[0] : null; }
+  function saveSentBest(e, score) {
+    const all = Object.assign({}, Store.dayState(120).sentBest || {}), k = sentKey(e.s.text), prev = all[k];
+    if (!prev || score >= prev[0]) { all[k] = [score, e.day || flow.day || 0]; Store.setDayInfo(120, "sentBest", all); }
+  }
+  // 80점 미만 문장(Day 문장 + AL 문장)을 낮은 점수부터 모아요
+  function weakSents() {
+    const out = [], sb = Store.dayState(120).sentBest || {}, ab = alBest();
+    if (Object.keys(sb).length) {
+      const idx = {}; sentPool().forEach(e => { const k = sentKey(e.s.text); if (!idx[k]) idx[k] = e; });
+      Object.entries(sb).forEach(([k, v]) => { const e = idx[k]; if (e && v[0] < WEAK_SENT) out.push({ s: e.s, day: e.day, role: "low", targets: dayTargets(e.day), note: v[0] + "점", sc: v[0] }); });
+    }
+    if (ALP()) ALP().items.forEach(x => { const b = ab[x.id]; if (b != null && b < WEAK_SENT) out.push({ s: x, day: 120, role: "al", targets: [], note: x.skill, sc: b }); });
+    return out.sort((a, b) => a.sc - b.sc).slice(0, 20);
+  }
+  function weakSentCard(inAl) {
+    const list = weakSents();
+    const body = list.length ? `<div class="row"><button class="btn" style="flex:1" data-act="weakGo" data-back="${inAl ? "al" : "practice"}">${list.length}문장 다시 연습</button><button class="chip" style="flex:none" data-act="weakOpen">${ui.weakOpen ? "목록 닫기" : "문장 목록"}</button></div>
+      ${ui.weakOpen ? `<div class="list">${list.map(x => `<div class="it"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span class="en" style="font-size:14px">${esc(x.s.text)}</span><span class="mut" style="font-size:12px">${x.role === "al" ? "AL · " + esc(alTopic(x.s.topic).label) : "Day " + x.day}</span></span><span class="tag c" style="flex:none">${x.sc}점</span></div>`).join("")}</div>` : ""}`
+      : `<p class="note" style="margin:0">문장 점수가 ${WEAK_SENT}점보다 낮으면 여기에 모여요. 아직 없어요.</p>`;
+    return `<div class="card" style="gap:8px"><div class="kv"><b>약한 문장 모아 연습</b><span class="mut" style="font-size:12px">${WEAK_SENT}점 미만 · 낮은 점수부터</span></div>${body}</div>`;
+  }
+  function startFree(sents, from, title, back, peekN) {
+    const k = Math.max(0, Math.min(from || 0, sents.length - 1));
+    flow = { al: true, free: true, back, peekN, alTitle: title, day: sents[k].day || 120, si: 2, step: 0, i: 0, k, k0: k, scored: {}, sents };
+    ui = {}; go("learn");
+  }
 
   // ---------- OPIc AL 코너 ----------
   const ALP = () => C.alPractice || null;
@@ -1125,6 +1161,7 @@
     const A = ALP();
     if (!A) return `<div class="screen"><div class="top"><h1>OPIc AL</h1>${who()}</div><div class="card"><p class="note">AL 연습 콘텐츠가 아직 없어요.</p></div></div>${tabs("practice")}`;
     const best = alBest(), tr = A.trend;
+    const weakCard = weakSentCard(true);
     const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ...(A.lectures ? [["lecture", "강의 노트"]] : []), ["test", "모의 테스트"]].map(([k, l]) => `<button class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
     const trend = `<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${tr.year} OPIc 출제 흐름</b><button class="chip" style="flex:none" data-act="alTrend">${ui.alTrend ? "접기" : "자세히"}</button></div>
       <p class="note" style="margin:0">${esc(tr.summary)}</p>
@@ -1154,7 +1191,7 @@
     }
     return `<div class="screen">
       <div class="top"><h1>OPIc AL</h1>${who()}</div>
-      ${seg}${alTab === "topic" || alTab === "skill" ? trend : ""}${body}
+      ${seg}${alTab === "topic" || alTab === "skill" ? trend + weakCard : ""}${body}
       <a class="btn ghost" href="#practice">연습 탭으로</a>
     </div>${tabs("practice")}`;
   }
@@ -1300,6 +1337,7 @@
     return `<div class="screen">
       <div class="top"><h1>연습</h1>${who()}</div>
       ${alEntry()}
+      ${weakSentCard()}
       ${checkPractice()}
       <div class="card"><b>약점 복습</b>${weak.length ? `<div class="list">${weak.map(f => `<div class="it"><span class="tag c en">${esc(f.target)} → ${esc(f.actual)}</span><span style="flex:1">${esc(f.diagnosis)}</span><button class="chip" style="flex:none" data-act="practice" data-s="${esc(f.target)}">연습</button></div>`).join("")}</div>`
         : `<p class="note" style="margin:0">같은 오류가 다른 날 3번 나오면 여기에 올라와요. 아직 없어요.</p>`}</div>
@@ -1442,6 +1480,10 @@
     dayPeek: el => { ui.dayPeek = +el.dataset.n; ui.peekSample = false; render(); },
     peekClose: () => { ui.dayPeek = null; ui.peekSample = false; render(); },
     peekSample: () => { ui.peekSample = !ui.peekSample; render(); },
+    peekRec: el => { const n = +el.dataset.n, i = +el.dataset.i, list = stageCheckRule(n) ? linkCheckSents(n) : daySentences(n);
+      ui.dayPeek = null; startFree(list.map(x => Object.assign({}, x, { day: x.day || n })), i, `Day ${n} 문장 녹음 연습`, "calendar", n); },
+    weakGo: el => { const list = weakSents(); if (!list.length) return; startFree(list, 0, "약한 문장 모아 연습", el.dataset.back || "practice", null); },
+    weakOpen: () => { ui.weakOpen = !ui.weakOpen; render(); },
     peekRedo: el => { const n = +el.dataset.n; ui.dayPeek = null; startFlow(n); },
     month: el => { ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + (+el.dataset.d), 1); render(); },
     practice: el => startPractice(el.dataset.s),
