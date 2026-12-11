@@ -37,11 +37,15 @@
     const buf = await blob.arrayBuffer();
     const AC = window.AudioContext || window.webkitAudioContext;
     const ac = new AC();
-    const audio = await new Promise((res, rej) => ac.decodeAudioData(buf.slice(0), res, rej));
-    ac.close && ac.close();
-    const rate = 16000, len = Math.ceil(audio.duration * rate);
+    if (!buf.byteLength) { ac.close && ac.close(); throw new Error("no-speech"); }
+    let audio;
+    try { audio = await new Promise((res, rej) => ac.decodeAudioData(buf.slice(0), res, rej)); }
+    catch (e) { throw new Error("decode"); }
+    finally { ac.close && ac.close(); }
+    const rate = 16000, PAD = 0.3, len = Math.ceil((audio.duration + PAD * 2) * rate);
+    // 앞뒤에 0.3초 조용한 구간을 붙여요: 말이 녹음 시작과 바로 붙어 있으면 Azure가 못 알아듣는 일이 있어요
     const off = new OfflineAudioContext(1, len, rate);
-    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
+    const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start(PAD);
     const pcm = (await off.startRendering()).getChannelData(0);
     const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
     const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
@@ -113,7 +117,7 @@
         const j = JSON.parse(e.result.properties.getProperty(S.PropertyId.SpeechServiceResponse_JsonResult)), nb = j.NBest && j.NBest[0];
         if (!nb) return;
         segs.push({ text: j.DisplayText || nb.Display || "", pa: nb.PronunciationAssessment || {},
-          words: (nb.Words || []).map(w => ({ w: w.Word, acc: w.PronunciationAssessment ? w.PronunciationAssessment.AccuracyScore : null, err: w.PronunciationAssessment ? w.PronunciationAssessment.ErrorType : null })) });
+          words: (nb.Words || []).map(w => ({ w: w.Word, acc: w.PronunciationAssessment ? w.PronunciationAssessment.AccuracyScore : null, err: w.PronunciationAssessment ? w.PronunciationAssessment.ErrorType : null, off: w.Offset != null ? w.Offset : null, dur: w.Duration != null ? w.Duration : null })) });
       } catch (err) {}
     };
     await new Promise((res, rej) => {
@@ -160,7 +164,20 @@
   }
   function stop() { if (player) player.pause(); }
 
-  window.AzureAssess = assess;
-  window.AzureFree = assessFree;
+  // 연결이 잠깐 끊기거나 토큰이 만료되면 토큰을 새로 받아 한 번 더 해요
+  function retry(fn) {
+    return async (...a) => {
+      try { return await fn(...a); }
+      catch (e) {
+        const m = String(e && e.message || e);
+        if (/no-speech|no-recording|no-key|disabled|free-tier|no-server|EncodingError|decode/i.test(m) || (e && e.name === "EncodingError")) throw e;
+        console.warn("Azure 다시 시도", m);
+        tok = null; tokAt = 0;
+        return await fn(...a);
+      }
+    };
+  }
+  window.AzureAssess = retry(assess);
+  window.AzureFree = retry(assessFree);
   window.AzureTts = { speak, audioUrl, stop, token, preload: sdk, lastUsage: () => (tok && tok.usage) || null };
 })();

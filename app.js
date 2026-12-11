@@ -323,6 +323,7 @@
       <div class="bar" style="gap:8px">${st ? `<span class="pill">${ICON.flame}${st}일 연속</span>` : ""}${who()}<a class="icon-btn" href="#settings" aria-label="설정">${ICON.gear}</a></div></div>
       <div class="week" aria-label="이번 주 도장">${week}</div>
       ${main}
+      ${(() => { const w = weekDue(); return w ? weekCard(w, "home") : ""; })()}
       <a href="#schedule" class="card" style="text-decoration:none;color:inherit;gap:8px;padding:14px 16px">
         <div class="kv"><span style="font-size:14px;font-weight:700">전체 진도</span><span class="big-num">${pct()}%</span></div>
         <div class="prog"><i style="width:${pct()}%"></i></div>
@@ -342,12 +343,14 @@
     flow = { practice: true, sound, step: 0, i: 0 }; ui = {}; go("learn");
   }
   function flowStage() {
+    if (flow.week) return { key: "week", label: "주간", sym: "W", cls: "l", steps: ["week"] };
     if (flow.al) return { key: "al", label: "AL", sym: "AL", cls: "l", steps: ["sentence"] };
     if (flow.test) return { key: "test", label: "모의", sym: "T", cls: "l", steps: ["test"] };
     if (flow.practice) return { key: "practice", label: C.sounds[flow.sound].kind === "consonant" ? "자음" : "모음", sym: flow.sound, cls: C.sounds[flow.sound].kind === "consonant" ? "c" : "v", steps: ["words"] };
     return stageOrder(dayData(flow.day))[flow.si];
   }
   function flowProgress() {
+    if (flow.week) return { done: flow.wi, total: weekParts(weeklyFor(flow.week)).length };
     if (flow.al) return { done: flow.k || 0, total: flow.sents.length };
     if (flow.test) return { done: Math.max(0, Math.min(flow.q || 0, 14)), total: 15 };
     if (flow.practice) return { done: flow.i, total: snd(flow.sound).words.length };
@@ -357,7 +360,7 @@
   }
   function flowHeader() {
     const p = flowProgress();
-    return `<div class="bar"><a class="icon-btn" href="#${flow.free ? flow.back : flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
+    return `<div class="bar"><a class="icon-btn" href="#${flow.free ? flow.back : flow.week ? "home" : flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
       <div class="flowbar" aria-label="${p.total}단계 중 ${p.done + 1}번째">${Array.from({ length: p.total }, (_, i) => `<span class="${i <= p.done ? "on" : ""}"></span>`).join("")}</div></div>`;
   }
   function nextStep() {
@@ -375,7 +378,7 @@
   function vLearn() {
     const s = flowStage(), step = s.steps[flow.step];
     const sound = flow.practice ? flow.sound : s.sym;
-    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking, test: vTest })[step](s, sound)}</div>`;
+    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking, test: vTest, week: vWeek })[step](s, sound)}</div>`;
   }
 
   function vCard(s, sym) {
@@ -531,6 +534,7 @@
   function vSpeaking() {
     const day = dayData(flow.day), sp = day.speaking, mr = mockRule(day.day);
     if (mr && !flow.practice) return vMock(day, mr);
+    if (day.paragraph && !flow.practice) return vPara(day);
     const at = day.answerType ? ansType(day.answerType) : null;
     return `
       <div><span class="tag l">말하기 적용 · ${esc(day.topic)}</span></div>
@@ -548,9 +552,9 @@
     const s = flowStage(), step = s.steps[flow.step];
     if (!ui.recording) {
       // 말이 끝나고 잠깐 조용하면 자동으로 멈추고 채점해요
-      const AUTO = { test: { silence: 6000, max: 150000, noSpeech: 15000 }, words: { silence: 800, max: 5000, noSpeech: 6000 }, sentence: { silence: 1200, max: 12000, noSpeech: 7000 }, speaking: { silence: 2500, max: 90000, noSpeech: 10000 } };
+      const AUTO = { test: { silence: 6000, max: 150000, noSpeech: 15000 }, words: { silence: 1200, max: 6000, noSpeech: 7000 }, sentence: { silence: 1800, max: 15000, noSpeech: 8000 }, speaking: { silence: 2500, max: 90000, noSpeech: 10000 } };
       const auto = Object.assign({}, AUTO[step] || AUTO.sentence, { onEnd: why => autoStop(why) });
-      if (step === "sentence") { const nw = curSent().s.tokens.length; auto.max = Math.max(auto.max, nw * 700); if (nw > 14) auto.silence = 1600; }
+      if (step === "sentence") { const nw = curSent().s.tokens.length; auto.max = Math.max(auto.max, nw * 700); if (nw > 14) auto.silence = 2200; }
       if (step === "test") { auto.max = 150000; auto.silence = 6000; auto.noSpeech = 15000; }
       else if (step === "speaking") { const d = dayData(flow.day), goal = d.speaking.targetSeconds || 60; auto.max = Math.max(auto.max, goal * 1000 + 30000); if (mockRule(flow.day)) { auto.max = 150000; auto.silence = 4000; } }
       try { await Recorder.start({ auto }); ui.recording = true; render(); }
@@ -565,7 +569,8 @@
     if (!ui.recording) return;
     ui.recording = false;
     const r = await Recorder.stop();
-    if (why === "no-speech") { toast("목소리가 안 들렸어요. 마이크를 누르고 다시 말해볼까요?"); render(); return; }
+    // 소리 감지가 작게 잡혔어도 소리가 조금이라도 있었으면 채점 서버에 맡겨요
+    if (why === "no-speech" && !(Recorder.peak >= 0.004)) { toast("목소리가 안 들렸어요. 마이크 권한·입력 장치를 확인하고 다시 말해볼까요?"); render(); return; }
     await finishRecording(r);
   }
 
@@ -899,6 +904,7 @@
       <h1 style="font-size:30px;text-align:center">오늘의 패스 획득!</h1>
       <span class="mut center" style="font-size:15px">${streak() > 1 ? `${streak()}일 연속으로 패스를 모았어요` : "첫 패스를 모았어요"}</span>
       ${day.dayType === "check" ? checkCard(n) : ""}
+      ${weeklyFor(n) && !dsRead(n).week ? weekCard(weeklyFor(n), "done") : ""}
       <div class="card" style="gap:10px">
         <div class="sent sm">${sentenceHTML(day.sentence)}</div>
         <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><span class="tag c">${esc(nm("자음", day.consonant))}</span><span class="tag v">${esc(nm("모음", day.vowel))}</span><span class="tag l">${day.answerType ? "답변 " + esc(day.answerNote) : day.tone ? "억양 " + esc(day.toneNote) : "연음 " + esc(linkLabel(day))}</span></div>
@@ -1238,6 +1244,194 @@
   }
 
 
+  // ---------- 문단 훈련 (매일 문단 · 주간 문단) ----------
+  const CIRC = "①②③④⑤";
+  const dsRead = n => (L().days[n] || {});
+  const ptag = (i, lab) => `<span class="ptag p${i}">${CIRC[i]} ${esc(lab)}</span>`;
+  function paraStat(r) {
+    return { date: iso(todayD()), sec: r.sec || 0, wc: r.wc != null ? r.wc : null, conn: r.conn ? r.conn.length : null,
+      pauses: r.pauseKnown ? r.pauses.length : null, missing: r.missing ? r.missing.length : null, wpm: r.wpm != null ? r.wpm : null };
+  }
+  function pMic(key, hint) {
+    const rec = ui.prec === key, busy = ui.pbusy;
+    return `<button class="mic ${rec ? "rec" : ""}" data-act="pRec" data-k="${key}" ${busy || (ui.prec && !rec) ? "disabled" : ""} aria-label="${rec ? "녹음 멈추기" : "녹음 시작"}">${rec ? ICON.stop : ICON.mic}</button>
+      <p class="center mut" style="margin:0;font-size:13px">${busy ? "받아쓰고 분석하는 중… (10~20초)" : rec ? "듣고 있어요. 다 말하고 5초 조용하면 끝나요" : esc(hint)}</p>`;
+  }
+  async function paraAnalyze(model, r) {
+    let ev = null;
+    if (CFG.scoring === "azure" && window.AzureFree) { try { ev = await window.AzureFree(r); } catch (e) { ev = { failed: true }; } }
+    return Para.analyze(model, ev, r.seconds);
+  }
+  async function pRecord(key) {
+    if (ui.prec) {
+      if (ui.prec !== key) return;
+      ui.prec = null; const r = await Recorder.stop(); await pDone(key, r); return;
+    }
+    const full = key === "full" || key === "wk";
+    const model = paraModel(), maxS = full ? Math.max(150, (model ? model.targetSeconds : 90) + 60) : 45;
+    const auto = { silence: full ? 5000 : 2500, max: maxS * 1000, noSpeech: 10000, onEnd: async why => {
+      if (ui.prec !== key) return; ui.prec = null; const r = await Recorder.stop();
+      if (why === "no-speech" && !(Recorder.peak >= 0.004)) { toast("목소리가 안 들렸어요. 마이크 권한·입력 장치를 확인하고 다시 말해볼까요?"); render(); return; }
+      await pDone(key, r); } };
+    try { await Recorder.start({ auto }); ui.prec = key; render(); }
+    catch (e) { toast("마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요"); }
+  }
+  function paraModel() {
+    if (!flow) return null;
+    if (flow.week) { const pt = weekParts(weeklyFor(flow.week))[flow.wi]; return pt ? pt.m : null; }
+    const d = dayData(flow.day); return d && d.paragraph;
+  }
+  async function pDone(key, r) {
+    if (!r) { render(); return; }
+    if (key[0] === "s") { ui.slotRec = Object.assign({}, ui.slotRec, { [key]: { url: r.url, sec: Math.round(r.seconds) } }); render(); return; }
+    const f = flow, model = paraModel();
+    ui.pbusy = true; render();
+    const res = await paraAnalyze(model, r);
+    if (flow !== f) return;
+    ui.pbusy = false; ui.pres = { res, rec: r }; ui.pcmp = false;
+    const st = paraStat(res);
+    if (key === "full") {
+      const old = dsRead(f.day).para || {}, best = old.best && (old.best.wc || 0) >= (st.wc || 0) && (old.best.sec || 0) >= st.sec * 0.8 ? old.best : st;
+      Store.setDayInfo(f.day, "para", { best, last: st, tries: (old.tries || 0) + 1 });
+      Store.addAttempt({ type: "para", day: f.day, seconds: st.sec, words: st.wc, conn: st.conn, missing: st.missing });
+    } else {
+      const w = weeklyFor(f.week), pt = weekParts(w)[f.wi];
+      f.wres[pt.key] = st;
+      Para.put(`${L().name}|w${w.day}|${pt.key}`, r.blob);
+      Store.addAttempt({ type: "para", day: null, week: w.day, part: pt.key, seconds: st.sec, words: st.wc, conn: st.conn, missing: st.missing });
+    }
+    render();
+  }
+  function paraResult(P, R, opts) {
+    const r = R.res, lab = P.labels;
+    const btns = `<div class="row"><button class="chip" data-act="pPlay">${ICON.play} 내 녹음</button><button class="chip" data-act="pRetry">다시 하기</button></div>
+      ${opts.daily ? `<button class="btn" data-act="finishDay">오늘 도장 받기</button>` : `<button class="btn" data-act="wkNext">${opts.last ? "주간 문단 끝내기" : "다음 문항"}</button>`}`;
+    const model = `<div class="card" style="gap:8px"><button class="kv" style="border:0;background:none;padding:0;text-align:left" data-act="pCmp"><b>모범 문단과 칸별 비교</b><span class="mut" style="font-size:13px">${ui.pcmp ? "접기" : "펼치기"}</span></button>
+      ${ui.pcmp ? lab.map((l, i) => { const mine = r.sents ? r.sents.filter(x => x.slot === i).map(x => x.t).join(" ") : "";
+        return `<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px">${ptag(i, l)}
+          <div class="en" style="font-size:14px;line-height:1.5"><b class="mut" style="font-family:var(--ko);font-size:12px">모범</b> ${esc(P.slots[i])} <button class="chip" style="min-height:30px;padding:0 10px" data-act="say" data-text="${esc(P.slots[i])}" data-rate="0.9" aria-label="모범 듣기">${ICON.play}</button></div>
+          ${r.noText ? "" : `<div class="en" style="font-size:14px;line-height:1.5;color:${mine ? "var(--ink)" : "var(--c)"}"><b class="mut" style="font-family:var(--ko);font-size:12px">나</b> ${mine ? esc(mine) : "(이 칸을 못 찾았어요)"}</div>`}</div>`; }).join("") : ""}</div>`;
+    if (r.noText) return `<div class="card" style="gap:8px"><div class="kv"><b>${r.sec}초 말했어요</b><span class="mut" style="font-size:13px">목표 ${P.targetSeconds}초</span></div>
+      <span class="note" style="margin:0">${CFG.scoring !== "azure" ? "지금은 테스트 채점 모드라서 받아쓰기를 못 해요." : "받아쓰기가 안 됐어요(연결 또는 이번 달 무료 한도)."} 내 녹음을 들으며 5칸을 스스로 점검해 봐요.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${lab.map((l, i) => ptag(i, l)).join("")}</div></div>${model}${btns}`;
+    const stat = (v, l, ok) => `<div><span class="mut" style="font-size:12px">${l}</span><div class="big-num" style="font-size:22px;color:${ok ? "var(--main)" : "var(--c)"}">${v}</div></div>`;
+    const grid = `<div class="card" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;padding:12px">
+      ${stat(r.wc, `단어 / ${r.goalW}`, r.wc >= r.goalW * 0.85)}${stat(r.sec + "초", `시간 / ${r.target}`, r.sec >= r.target * 0.85)}${stat(r.conn.length, "연결어", r.conn.length >= 5)}${stat(r.pauseKnown ? r.pauses.length : "-", "3초+ 멈춤", !r.pauses.length)}</div>`;
+    const sents = `<div class="card" style="gap:8px"><b>5칸으로 나눠 본 내 답변</b>
+      <div style="display:flex;flex-direction:column;gap:6px">${r.sents.map(x => `<div class="psent">${ptag(x.slot, lab[x.slot])}<span class="en">${esc(x.t)}</span></div>`).join("") || '<span class="mut">받아쓴 내용이 없어요</span>'}</div>
+      ${r.missing.length ? `<div class="tip" style="background:var(--c-bg)"><b>못 찾은 칸</b> ${r.missing.map(i => `${CIRC[i]} ${esc(lab[i])} <span class="en">(예: ${esc(P.hints[i])} …)</span>`).join(" · ")}<br><span style="font-size:13px">말했는데 못 찾았다면 괜찮아요. 칸 첫머리에 So basically, Honestly 같은 신호어를 넣으면 듣는 사람도 구조를 바로 알아요.</span></div>` : `<div class="tip"><b>5칸을 다 채웠어요!</b> 문단 구조가 잡힌 답변이에요.</div>`}
+      ${r.thin ? `<span class="note" style="margin:0;font-size:13px">이유·예시 칸이 ${r.sents.filter(x => x.slot === 1).length}문장이에요. 장면 하나(언제·누구·무슨 일)를 더 넣으면 AL 길이가 돼요.</span>` : ""}</div>`;
+    const issues = r.issues.length ? `<div class="card" style="gap:6px"><b>더 좋아지려면</b><div class="list">${r.issues.map(i => `<div class="it"><span style="font-size:14px;line-height:1.45">${esc(i.text)}</span></div>`).join("")}</div>
+      ${r.pauses.length ? `<span class="mut" style="font-size:12px">멈춘 곳: ${r.pauses.slice(0, 4).map(p => `<span class="en">${esc(p.after)} … ${esc(p.before)}</span> ${p.s}초`).join(" · ")}</span>` : ""}</div>` : "";
+    const keys = `<div class="card" style="gap:8px">${r.keys.length ? `<b style="font-size:14px">오늘 핵심 표현</b><div style="display:flex;gap:6px;flex-wrap:wrap">${r.keys.map(k => `<span class="tag ${k.used ? "v" : "c"} en">${k.used ? "✓" : "✗"} ${esc(k.k)}</span>`).join("")}</div>` : ""}
+      <b style="font-size:14px">쓴 연결어 ${r.conn.length}종류</b><div style="display:flex;gap:6px;flex-wrap:wrap">${r.conn.map(k => `<span class="tag l en">${esc(k)}</span>`).join("") || '<span class="mut" style="font-size:13px">없어요</span>'}</div>
+      ${r.connMissed.length ? `<span class="mut" style="font-size:13px">모범 문단에 있는데 안 쓴 연결어: <span class="en">${r.connMissed.map(esc).join(", ")}</span></span>` : ""}
+      ${r.pron != null ? `<span class="mut" style="font-size:12px">발음 ${r.pron}${r.flu != null ? ` · 유창성 ${r.flu}` : ""}${r.sec >= 10 ? ` · 분당 ${r.wpm}단어` : ""}</span>` : ""}</div>`;
+    return grid + sents + issues + keys + model + btns;
+  }
+  function vPara(day) {
+    const P = day.paragraph, lad = P.ladder || [1, 2, 3], st = lad.includes(ui.pstep) ? ui.pstep : lad[0], best = (dsRead(day.day).para || {}).best, lock = ui.prec || ui.pbusy;
+    const seg = lad.length < 2 ? "" : `<div class="seg" role="tablist">${["① 쉐도잉", "② 틀 채우기", "③ 한 번에"].map((l, i) => lad.includes(i + 1) ? `<button class="${st === i + 1 ? "on" : ""}" role="tab" aria-selected="${st === i + 1}" data-act="pStep" data-s="${i + 1}" ${lock ? "disabled" : ""}>${l}</button>` : "").join("")}</div>`;
+    const q = `<div class="card" style="gap:8px"><div class="en" style="font-size:18px;font-weight:800;line-height:1.35">${esc(day.speaking.prompt)}</div><div class="mut" style="font-size:13px">${esc(day.speaking.promptKo)}</div>
+      <button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(day.speaking.prompt)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button></div>`;
+    const head = `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag l">문단 말하기 · ${esc(day.topic)}</span><span class="tag v">목표 ${P.words}단어 · ${P.targetSeconds}초</span></div>`;
+    let body = "";
+    if (st === 1) body = `<div class="tip"><b>① 쉐도잉</b> 칸마다 원어민 소리를 듣고 바로 따라 말해요. 두 번씩 소리 내면 5칸 틀이 입에 붙어요.</div>
+      ${P.slots.map((t, i) => `<div class="card" style="gap:6px;padding:12px 14px"><div class="kv">${ptag(i, P.labels[i])}<button class="chip" style="min-height:34px" data-act="say" data-text="${esc(t)}" data-rate="0.9">${ICON.play} 듣기</button></div><div class="en" style="font-size:15px;line-height:1.55">${esc(t)}</div></div>`).join("")}
+      <button class="btn ghost" data-act="say" data-text="${esc(P.slots.join(" "))}" data-rate="0.9">${ICON.play} 문단 전체 듣기</button>
+      <button class="btn" data-act="pStep" data-s="2">② 틀 채우기로</button>`;
+    else if (st === 2) body = `<div class="tip"><b>② 틀 채우기</b> 첫 단어만 보고 칸마다 따로 녹음해요. 내 이야기로 바꿔 말해도 좋아요.</div>
+      ${P.slots.map((t, i) => { const k = "s" + i, rec = ui.slotRec && ui.slotRec[k], on = ui.prec === k, open = ui.ppeek === i;
+        return `<div class="card" style="gap:8px;padding:12px 14px${rec ? ";border-color:var(--main)" : ""}"><div class="kv">${ptag(i, P.labels[i])}${rec ? `<b style="color:var(--main);font-size:13px">✓ ${rec.sec}초</b>` : ""}</div>
+          <div class="en" style="font-size:16px;font-weight:800">${esc(P.hints[i])} …</div>
+          ${open ? `<div class="en mut" style="font-size:14px;line-height:1.5">${esc(t)}</div>` : ""}
+          <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="chip ${on ? "rec" : ""}" style="flex:none;${on ? "background:var(--c);color:#fff;border-color:var(--c)" : ""}" data-act="pRec" data-k="${k}" ${ui.pbusy || (ui.prec && !on) ? "disabled" : ""}>${on ? "■ 멈추기" : "● 녹음"}</button>
+          ${rec ? `<button class="chip" style="flex:none" data-act="pPlay" data-k="${k}">${ICON.play} 내 소리</button>` : ""}<button class="chip" style="flex:none" data-act="say" data-text="${esc(t)}" data-rate="0.9">${ICON.play} 듣기</button><button class="chip" style="flex:none" data-act="pPeek" data-i="${i}">${open ? "모범 가리기" : "모범 보기"}</button></div></div>`; }).join("")}
+      ${lad.includes(3) ? `<button class="btn" data-act="pStep" data-s="3" ${lock ? "disabled" : ""}>③ 한 번에 잇기로</button>` : `<button class="btn" data-act="finishDay" ${lock ? "disabled" : ""}>오늘 도장 받기</button>`}`;
+    else if (ui.pres) body = paraResult(P, ui.pres, { daily: true });
+    else body = `<div class="tip"><b>③ 한 번에 잇기</b> 힌트 없이 칸 이름만 보고 ${P.targetSeconds}초 이상 한 번에 말해요. 다 말하고 5초 조용하면 끝나요.</div>
+      <div class="card" style="gap:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">${P.labels.map((l, i) => ptag(i, l)).join("")}</div>
+      ${P.keyWords.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${P.keyWords.map(k => `<span class="tag l en">${esc(k)}</span>`).join("")}</div>` : ""}</div>
+      ${best && best.wc != null ? `<p class="note center" style="margin:0">지난 최고 ${best.wc}단어 · ${best.sec}초 · 연결어 ${best.conn}종류</p>` : ""}
+      <div class="grow"></div>${pMic("full", `${P.targetSeconds}초 이상 이어서 말하기`)}
+      <button class="btn ghost" data-act="finishDay" ${lock ? "disabled" : ""}>녹음 없이 도장 받기</button>`;
+    return head + q + seg + body;
+  }
+  // 주간 문단
+  function weeklyFor(n) { return C.weekly ? C.weekly.weeks.find(w => w.day === n) || null : null; }
+  function weekParts(w) {
+    if (!w) return [];
+    return [{ key: "fixed", title: "고정 질문", m: w.fixed || C.weekly.fixed }, ...(w.big ? [{ key: "big", title: "종합 문단", m: w.big }] : []),
+      ...(w.combo || []).map((c, i) => ({ key: "c" + i, title: `콤보 ${i + 1}/3 · ${w.comboTopic}`, m: c }))];
+  }
+  function weekDue() {
+    if (!C.weekly) return null;
+    const due = C.weekly.weeks.filter(w => Store.isDayDone(w.day) && !dsRead(w.day).week);
+    return due.length ? due[due.length - 1] : null;
+  }
+  function weekCard(w, where) {
+    const n = weekParts(w).length, desc = ["고정 질문 1개", w.big ? `종합 문단(${esc(w.theme)})` : "", w.combo ? `콤보 3문항(${esc(w.comboTopic)})` : ""].filter(Boolean).join(" → ");
+    return `<div class="card" style="gap:8px;border-color:var(--l)"><div class="kv"><b style="font-size:16px">이번 주 문단 · Day ${w.day}</b><span class="tag l">약 ${n === 1 ? 2 : n * 2}분</span></div>
+      <span class="mut" style="font-size:13px">${desc}. 힌트 없이 실전처럼 말하고, 녹음은 이 기기에 남아 주마다 비교해요.</span>
+      <button class="btn${where === "done" ? "" : " ghost"}" data-act="wkGo" data-day="${w.day}">이번 주 문단 시작</button></div>`;
+  }
+  function lastFixed(before) {
+    let r = null; (C.weekly ? C.weekly.weeks : []).forEach(w => { const x = dsRead(w.day).week; if (w.day < before && x && x.parts && x.parts.fixed) r = { day: w.day, s: x.parts.fixed }; }); return r;
+  }
+  function startWeek(day) { flow = { week: day, wi: 0, wres: {}, day, si: 2, step: 0, i: 0 }; ui = {}; go("learn"); }
+  function saveWeek() {
+    const w = weeklyFor(flow.week), old = dsRead(w.day).week || {};
+    Store.setDayInfo(w.day, "week", { date: iso(todayD()), parts: Object.assign({}, old.parts || {}, flow.wres) });
+  }
+  function vWeek() {
+    const w = weeklyFor(flow.week), parts = weekParts(w);
+    if (flow.wi >= parts.length) {
+      const prev = lastFixed(w.day), cur = flow.wres.fixed;
+      return `<div><span class="tag l">주간 문단 · Day ${w.day}</span></div><h2 style="font-size:24px">이번 주 문단 끝!</h2>
+        <div class="card" style="gap:6px"><div class="list">${parts.map(pt => { const s = flow.wres[pt.key];
+          return `<div class="it"><span style="font-size:14px;flex:1">${esc(pt.title)}</span><span class="s" style="font-size:13px">${s ? (s.wc != null ? `${s.wc}단어 · ` : "") + `${s.sec}초` : "건너뜀"}</span></div>`; }).join("")}</div></div>
+        ${cur && prev && cur.wc != null && prev.s.wc != null ? `<div class="tip"><b>고정 질문 변화</b> Day ${prev.day} ${prev.s.wc}단어 → 이번 ${cur.wc}단어 (${cur.wc - prev.s.wc >= 0 ? "+" : ""}${cur.wc - prev.s.wc})</div>` : ""}
+        <div class="grow"></div><button class="btn" data-act="goGrowth">문단 성장 기록 보기</button><a class="btn ghost" href="#home">홈으로</a>`;
+    }
+    const pt = parts[flow.wi], m = pt.m, prev = pt.key === "fixed" ? lastFixed(w.day) : null;
+    const tip = pt.key === "fixed" ? `<b>매주 같은 질문</b> 목표 ${m.targetSeconds}초. 지난번보다 한 문장만 더 길게 말해 봐요.${prev && prev.s.wc != null ? ` 지난번(Day ${prev.day}): ${prev.s.wc}단어 · ${prev.s.sec}초` : ""}`
+      : pt.key === "big" ? `<b>④ 비틀기</b> 힌트 없이 이번 주 주제를 묶어 말해요. 5칸 틀(핵심 → 이유·예시 → 다시 말하기 → 느낀 점 → 마무리)을 떠올리며 ${m.targetSeconds}초 이상.`
+      : `<b>콤보</b> 실전처럼 3문항을 이어서 답해요. 앞 답에서 말한 장소·사람을 다시 쓰면 대화처럼 들려요.`;
+    return `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag l">주간 문단 · Day ${w.day} · ${flow.wi + 1}/${parts.length}</span><span class="tag v">${esc(pt.title)}</span></div>
+      <div class="card" style="gap:8px"><div class="en" style="font-size:18px;font-weight:800;line-height:1.35">${esc(m.q)}</div>${ui.showKo ? `<div class="mut" style="font-size:13px">${esc(m.ko)}</div>` : ""}
+        <div class="row" style="justify-content:flex-start"><button class="chip" style="flex:none" data-act="say" data-text="${esc(m.q)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button><button class="chip" style="flex:none" data-act="mockKo">${ui.showKo ? "뜻 가리기" : "뜻 보기"}</button></div></div>
+      ${ui.pres ? paraResult(m, ui.pres, { week: true, last: flow.wi === parts.length - 1 }) : `<div class="tip">${tip}</div><div class="grow"></div>${pMic("wk", `${m.targetSeconds}초 이상 이어서 말하기`)}
+        <button class="btn ghost" data-act="wkNext" ${ui.prec || ui.pbusy ? "disabled" : ""}>이 문항 건너뛰기</button>`}`;
+  }
+  async function playStored(day, part) {
+    const b = await Para.get(`${L().name}|w${day}|${part}`);
+    if (!b) { toast("이 기기에는 녹음이 없어요(다른 기기에서 했거나 브라우저 기록이 지워졌어요)"); return false; }
+    const u = URL.createObjectURL(b); await Recorder.play(u); URL.revokeObjectURL(u); return true;
+  }
+  // 기록 · 문단 성장
+  function vParaGrowth(seg) {
+    const W = C.weekly ? C.weekly.weeks : [], fx = W.filter(w => (dsRead(w.day).week || {}).parts && dsRead(w.day).week.parts.fixed);
+    const maxW = Math.max(170, ...fx.map(w => dsRead(w.day).week.parts.fixed.wc || 0));
+    const fixedCard = `<div class="card" style="gap:8px"><b>고정 질문 · 주마다 얼마나 늘었나</b><span class="mut" style="font-size:12px">"${esc(C.weekly ? C.weekly.fixed.q : "")}"</span>
+      ${fx.length ? `<div class="list">${fx.map(w => { const s = dsRead(w.day).week.parts.fixed;
+        return `<div class="it" style="gap:8px"><span class="en" style="width:58px;flex:none;font-weight:800;font-size:13px">Day ${w.day}</span><div class="prog" style="flex:1;height:10px"><i style="width:${Math.round(100 * (s.wc || 0) / maxW)}%"></i></div>
+          <span style="font-size:12px;width:92px;flex:none;text-align:right">${s.wc != null ? s.wc + "단어 · " : ""}${s.sec}초</span><button class="chip" style="flex:none;min-height:32px;padding:0 10px" data-act="wkPlay" data-day="${w.day}" data-part="fixed" aria-label="Day ${w.day} 녹음 듣기">${ICON.play}</button></div>`; }).join("")}</div>
+        ${fx.length >= 2 ? `<button class="btn ghost" data-act="wkBoth" data-a="${fx[0].day}" data-b="${fx[fx.length - 1].day}">${ICON.play} Day ${fx[0].day} → Day ${fx[fx.length - 1].day} 이어 듣기</button>` : ""}
+        <span class="mut" style="font-size:12px">연결어·멈춤: ${fx.map(w => { const s = dsRead(w.day).week.parts.fixed; return `Day ${w.day} ${s.conn != null ? s.conn + "종류" : "-"}/${s.pauses != null ? s.pauses + "번" : "-"}`; }).join(" · ")}</span>`
+        : '<p class="note" style="margin:0">Day 7부터 주간 문단을 하면 여기에 주마다 쌓여요.</p>'}</div>`;
+    const dd = C.days.filter(d => d.paragraph), pts = dd.map(d => ({ d, b: (dsRead(d.day).para || {}).best })).filter(x => x.b && x.b.wc != null);
+    const dailyCard = `<div class="card" style="gap:8px"><b>매일 문단 · 단어 수</b>
+      ${pts.length ? `<div class="pbars" aria-label="Day별 문단 단어 수">${pts.map(x => `<div title="Day ${x.d.day}: ${x.b.wc}단어"><i style="height:${Math.min(100, Math.round(100 * x.b.wc / 200))}%;background:${x.b.wc >= x.d.paragraph.words * 0.85 ? "var(--main)" : "var(--c)"}"></i><span>${x.d.day}</span></div>`).join("")}</div>
+        <span class="mut" style="font-size:12px">초록 = 그날 목표의 85% 이상(Day 61~80 약 65단어, 81~99 약 110단어, 101~ 150단어). 최근: Day ${pts[pts.length - 1].d.day} ${pts[pts.length - 1].b.wc}단어 · ${pts[pts.length - 1].b.sec}초</span>`
+        : '<p class="note" style="margin:0">Day 81부터 ③ 한 번에 잇기를 하면 쌓여요.</p>'}</div>`;
+    const wk = W.filter(w => dsRead(w.day).week);
+    const weekCardList = `<div class="card" style="gap:8px"><b>주간 문단</b>${wk.length ? `<div class="list">${wk.map(w => { const ps = dsRead(w.day).week.parts || {};
+      return `<div class="it" style="flex-direction:column;align-items:stretch;gap:6px"><div class="kv"><b style="font-size:14px">Day ${w.day} · ${esc(w.theme)}</b><button class="chip" style="flex:none;min-height:32px" data-act="wkGo" data-day="${w.day}">다시 하기</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${weekParts(w).map(pt => { const s = ps[pt.key]; return `<button class="tag ${s ? "v" : "c"}" style="border:0;font:inherit;font-size:12px;font-weight:800;cursor:pointer" data-act="wkPlay" data-day="${w.day}" data-part="${pt.key}">${esc(pt.key === "fixed" ? "고정" : pt.key === "big" ? "종합" : "콤보" + (+pt.key[1] + 1))} ${s ? (s.wc != null ? s.wc + "단어" : s.sec + "초") : "-"}</button>`; }).join("")}</div></div>`; }).join("")}</div>
+      <span class="mut" style="font-size:12px">칸을 누르면 그때 내 녹음을 들어요. 녹음은 이 기기에만 있고, 숫자 기록은 다른 기기에서도 보여요.</span>` : '<p class="note" style="margin:0">아직 없어요. Day 7을 끝내면 첫 주간 문단이 열려요.</p>'}</div>`;
+    return `<div class="screen"><div class="top"><h1>기록</h1><div class="bar" style="gap:8px"><span class="pill dark">${Store.completedCount()}일 완료</span>${who()}</div></div>${seg}${fixedCard}${dailyCard}${weekCardList}</div>${tabs("records")}`;
+  }
+
   // ---------- 예상 등급 (모의고사·모의 테스트) ----------
   let lastExam = null;
   const ISSUE_LAB = { past: "과거 시제", compare: "과거·현재 비교", roleask: "롤플레이 질문", solve: "대안 제시", opinion: "의견·근거", length: "답변 길이", connect: "연결어", vocab: "어휘 다양성", pron: "발음", fluency: "유창성", skip: "빈 답" };
@@ -1407,18 +1601,21 @@
 
   // ---------- 기록 ----------
   function vRecords() {
+    const seg = C.weekly ? `<div class="seg" role="tablist">${[["all", "연습 기록"], ["para", "문단 성장"]].map(([k, t]) => `<button class="${(ui.recTab || "all") === k ? "on" : ""}" role="tab" aria-selected="${(ui.recTab || "all") === k}" data-act="recTab" data-tab="${k}">${t}</button>`).join("")}</div>` : "";
+    if (ui.recTab === "para") return vParaGrowth(seg);
     const l = L(), at = l.attempts;
     const sent = at.filter(a => a.type === "sentence"), avg = arr => arr.length ? Math.round(arr.reduce((x, a) => x + a.score, 0) / arr.length) : "-";
     const bySound = {}; at.filter(a => a.type === "words").forEach(a => { (bySound[a.sound] = bySound[a.sound] || []).push(a); });
     const recent = at.slice(-8).reverse();
     const errs = Object.entries(l.errorLog).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
-    const TYPE = { words: "단어", sentence: "문장", speaking: "말하기" };
+    const TYPE = { words: "단어", sentence: "문장", speaking: "말하기", para: "문단" };
     return `<div class="screen">
       <div class="top"><h1>기록</h1><div class="bar" style="gap:8px"><span class="pill dark">${Store.completedCount()}일 완료</span>${who()}</div></div>
+      ${seg}
       <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px"><div><span class="mut" style="font-size:12px">시도</span><div class="big-num">${at.length}</div></div><div><span class="mut" style="font-size:12px">문장 평균</span><div class="big-num">${avg(sent)}</div></div><div><span class="mut" style="font-size:12px">연속</span><div class="big-num">${streak()}일</div></div></div>
       <div class="card"><b>소리별 평균</b>${Object.keys(bySound).length ? `<div class="list">${Object.entries(bySound).map(([s, a]) => `<div class="it"><span class="en" style="font-size:18px;font-weight:800;width:32px">${esc(s)}</span><div class="prog" style="flex:1;height:8px"><i style="width:${avg(a)}%"></i></div><span class="s">${avg(a)}</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">단어를 따라 말하면 소리별 점수가 쌓여요.</p>'}</div>
       <div class="card"><b>자주 나온 오류</b>${errs.length ? `<div class="list">${errs.map(([k, d]) => `<div class="it"><span class="tag c en">${esc(k.replace(">", " → "))}</span><span>${esc((C.feedback[k] || {}).diagnosis || "")}</span><span class="s" style="font-size:13px">${d.length}일</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">아직 없어요.</p>'}</div>
-      <div class="card"><b>최근 연습</b>${recent.length ? `<div class="list">${recent.map(a => `<div class="it"><span class="tag ${a.type === "sentence" ? "l" : "v"}">${TYPE[a.type] || a.type}</span><span class="en" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.text || "Day " + a.day)}</span><span class="s">${a.score != null ? a.score : a.seconds + "초"}</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">오늘 첫 연습을 시작해보세요.</p>'}</div>
+      <div class="card"><b>최근 연습</b>${recent.length ? `<div class="list">${recent.map(a => `<div class="it"><span class="tag ${a.type === "sentence" ? "l" : "v"}">${TYPE[a.type] || a.type}</span><span class="en" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.text || (a.week ? `주간 문단 Day ${a.week}` : "Day " + a.day))}</span><span class="s">${a.score != null ? a.score : a.words != null ? a.words + "단어" : a.seconds + "초"}</span></div>`).join("")}</div>` : '<p class="note" style="margin:0">오늘 첫 연습을 시작해보세요.</p>'}</div>
     </div>${tabs("records")}`;
   }
 
@@ -1495,7 +1692,19 @@
     showSample: () => { ui.showSample = true; render(); },
     mockKo: () => { ui.showKo = !ui.showKo; render(); },
     mockSkip: () => { flow.q = (flow.q || 0) + 1; ui.mockLast = "건너뛰었어요."; ui.showKo = false; render(); },
-    finishDay: () => nextStep(),
+    finishDay: () => { if (ui.prec) return; nextStep(); },
+    pStep: el => { if (ui.prec || ui.pbusy) return; const s = +el.dataset.s; ui.pstep = s; if (s !== 3) ui.pres = null; render(); },
+    pRec: el => pRecord(el.dataset.k),
+    pPeek: el => { const i = +el.dataset.i; ui.ppeek = ui.ppeek === i ? null : i; render(); },
+    pPlay: el => { const k = el.dataset.k; const u = k ? ui.slotRec && ui.slotRec[k] && ui.slotRec[k].url : ui.pres && ui.pres.rec && ui.pres.rec.url; if (u) Recorder.play(u); },
+    pRetry: () => { ui.pres = null; render(); },
+    pCmp: () => { ui.pcmp = !ui.pcmp; render(); },
+    wkGo: el => startWeek(+el.dataset.day),
+    wkNext: () => { if (ui.prec || ui.pbusy) return; flow.wi++; ui = {}; if (flow.wi >= weekParts(weeklyFor(flow.week)).length) saveWeek(); render(); },
+    wkPlay: el => playStored(+el.dataset.day, el.dataset.part),
+    wkBoth: async el => { if (await playStored(+el.dataset.a, "fixed")) { await new Promise(r => setTimeout(r, 600)); await playStored(+el.dataset.b, "fixed"); } },
+    recTab: el => { ui.recTab = el.dataset.tab; render(); },
+    goGrowth: () => { flow = null; ui = { recTab: "para" }; go("records"); },
     tab: el => { ui.tab = el.dataset.tab; render(); if (ui.tab === "cmp") loadFbCompare(); },
     playBoth: async () => { if (!fb || !fb.rec) return; const u = await nativeUrl(fbText()); if (u) await Recorder.play(u); else await speakAndWait(fbText()); await new Promise(r => setTimeout(r, 300)); await Recorder.play(fb.rec.url); },
     shadow: () => startShadow(),

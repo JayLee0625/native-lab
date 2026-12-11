@@ -23,39 +23,50 @@
     // opts.auto = { silence: 말 끝난 뒤 기다릴 ms, max: 최대 ms, noSpeech: 말이 없을 때 포기할 ms, onEnd(reason) }
     async start(opts) {
       if (!navigator.mediaDevices || !window.MediaRecorder) { this.available = false; throw new Error("no-mic"); }
+      // 한 번 받은 마이크가 끊겼으면(화면 잠금·블루투스 전환 등) 새로 받아요
+      const live = s => s && s.getAudioTracks().some(t => t.readyState === "live" && t.enabled && !t.muted);
+      if (this.stream && !live(this.stream)) { try { this.stream.getTracks().forEach(t => t.stop()); } catch (e) {} this.stream = null; }
       try {
-        this.stream = this.stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        this.stream = this.stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch (e) { this.available = false; throw new Error("no-mic"); }
       this.available = true;
       this.chunks = [];
       this.rec = new MediaRecorder(this.stream);
       this.rec.ondataavailable = e => e.data.size && this.chunks.push(e.data);
-      this.rec.start();
+      this.rec.start(250);
       this.startedAt = Date.now();
+      this.heard = false; this.peak = 0;
       if (opts && opts.auto) this.watch(opts.auto);
     },
-    // 말소리 감지: 주변 소음보다 확실히 큰 소리가 나오면 '말 시작', 그 뒤로 조용함이 이어지면 '말 끝'
+    // 말소리 감지: 주변 소음보다 확실히 큰 소리가 나오면 '말 시작', 그 뒤로 조용함이 이어지면 '말 끝'.
+    // 감지가 안 돼도 녹음은 버리지 않아요(채점 서버가 최종 판단).
     watch(a) {
       this.unwatch();
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ac = new AC(), src = ac.createMediaStreamSource(this.stream), an = ac.createAnalyser();
+      if (ac.state === "suspended" && ac.resume) ac.resume().catch(() => {});
       an.fftSize = 1024; src.connect(an);
       const buf = new Float32Array(an.fftSize);
-      let floor = 0.01, spoke = false, quietSince = 0, loudMs = 0, last = Date.now();
+      let floor = 0.004, spoke = false, quietSince = 0, loudMs = 0, last = Date.now(), alive = false;
       const t0 = Date.now();
       const id = setInterval(() => {
         an.getFloatTimeDomainData(buf);
         let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
         const rms = Math.sqrt(sum / buf.length), now = Date.now(), dt = now - last; last = now;
-        if (!spoke) floor = Math.min(Math.max(floor * 0.95 + rms * 0.05, 0.002), 0.05);
-        const loud = rms > Math.max(0.02, floor * 3);
-        if (loud) { loudMs += dt; quietSince = 0; if (loudMs > 120) spoke = true; }
+        if (rms > 0) alive = true;
+        if (rms > this.peak) this.peak = rms;
+        // 처음 0.4초는 주변 소음만 재요. 그다음엔 조용할 때만 천천히 따라가요.
+        if (now - t0 < 400) floor = Math.max(0.002, Math.min(0.03, floor * 0.7 + rms * 0.3));
+        else if (!loudMs) floor = Math.max(0.002, Math.min(0.03, floor * 0.98 + rms * 0.02));
+        const loud = now - t0 >= 400 && rms > Math.max(0.006, floor * 2.5);
+        if (loud) { loudMs += dt; quietSince = 0; if (loudMs > 150) { spoke = true; this.heard = true; } }
         else { loudMs = Math.max(0, loudMs - dt); if (spoke && !quietSince) quietSince = now; }
         const el = now - t0;
         let why = null;
         if (spoke && quietSince && now - quietSince >= a.silence) why = "silence";
-        else if (!spoke && el >= (a.noSpeech || 7000)) why = "no-speech";
+        // 소리 측정이 아예 안 되면(오디오 장치가 멈춤) '말 없음'으로 끊지 않고 직접 멈출 때까지 기다려요
+        else if (!spoke && alive && el >= (a.noSpeech || 7000)) why = "no-speech";
         else if (el >= (a.max || 15000)) why = "max";
         if (why) { this.unwatch(); a.onEnd && a.onEnd(why); }
       }, 50);
