@@ -2,7 +2,7 @@
 // 비워 두면 이 기기 브라우저에만 저장하는 테스트 모드로 동작해요.
 window.NL_CONFIG = {
   apiUrl: "https://script.google.com/macros/s/AKfycbzFEinvkDZlBtKEb2USA2WmbiiPO1ygJCVBlYGQY9GOdHVZC5kLdDoPufCjjiwg-aoK3Q/exec",
-  contentUrl: "day01-120.json?v=21",
+  contentUrl: "day01-120.json?v=24",
   totalDays: 120,
   daysPerWeek: 5,
   // ④ Azure 채점. 키가 없거나 무료 한도를 넘으면 자동으로 테스트 채점으로 바뀌어요.

@@ -338,6 +338,7 @@
   function flowStage() {
     if (flow.week) return { key: "week", label: "주간", sym: "W", cls: "l", steps: ["week"] };
     if (flow.al) return { key: "al", label: "AL", sym: "AL", cls: "l", steps: ["sentence"] };
+    if (flow.alp) return { key: "alp", label: "AL 문단", sym: "AL", cls: "l", steps: ["alp"] };
     if (flow.test) return { key: "test", label: "모의", sym: "T", cls: "l", steps: ["test"] };
     if (flow.practice) return { key: "practice", label: C.sounds[flow.sound].kind === "consonant" ? "자음" : "모음", sym: flow.sound, cls: C.sounds[flow.sound].kind === "consonant" ? "c" : "v", steps: ["words"] };
     return stageOrder(dayData(flow.day))[flow.si];
@@ -345,6 +346,7 @@
   function flowProgress() {
     if (flow.week) return { done: flow.wi, total: weekParts(weeklyFor(flow.week)).length };
     if (flow.al) return { done: flow.k || 0, total: flow.sents.length };
+    if (flow.alp) { const ps = alpList().filter(p => p.topic === (alpById(flow.alp) || {}).topic); return { done: Math.max(0, ps.findIndex(p => p.id === flow.alp)), total: ps.length || 1 }; }
     if (flow.test) return { done: Math.max(0, Math.min(flow.q || 0, 14)), total: 15 };
     if (flow.practice) return { done: flow.i, total: snd(flow.sound).words.length };
     const st = stageOrder(dayData(flow.day)); let done = 0, total = 0;
@@ -353,7 +355,7 @@
   }
   function flowHeader() {
     const p = flowProgress();
-    return `<div class="bar"><a class="icon-btn" href="#${flow.free ? flow.back : flow.week ? "home" : flow.al || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
+    return `<div class="bar"><a class="icon-btn" href="#${flow.free ? flow.back : flow.week ? "home" : flow.al || flow.alp || flow.test ? "al" : flow.practice ? "practice" : "home"}" aria-label="그만하기">${ICON.close}</a>
       <div class="flowbar" aria-label="${p.total}단계 중 ${p.done + 1}번째">${Array.from({ length: p.total }, (_, i) => `<span class="${i <= p.done ? "on" : ""}"></span>`).join("")}</div></div>`;
   }
   function nextStep() {
@@ -361,7 +363,7 @@
     flow.i = 0; ui = {};
     if (flow.practice) { go("practice"); return; }
     if (flow.free) { ui = flow.peekN ? { dayPeek: flow.peekN } : {}; go(flow.back); return; }
-    if (flow.al || flow.test) { go("al"); return; }
+    if (flow.al || flow.alp || flow.test) { go("al"); return; }
     if (flow.step < s.steps.length - 1) { flow.step++; render(); return; }
     Store.completeStage(flow.day, s.key);
     if (flow.si < 2) { flow.si++; flow.step = 0; render(); return; }
@@ -371,7 +373,7 @@
   function vLearn() {
     const s = flowStage(), step = s.steps[flow.step];
     const sound = flow.practice ? flow.sound : s.sym;
-    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking, test: vTest, week: vWeek })[step](s, sound)}</div>`;
+    return `<div class="screen">${flowHeader()}${({ card: vCard, listen: vListen, words: vWords, sentence: vSentence, speaking: vSpeaking, test: vTest, week: vWeek, alp: vAlp })[step](s, sound)}</div>`;
   }
 
   function vCard(s, sym) {
@@ -1153,6 +1155,32 @@
   let alTab = "topic";
   try { alTab = localStorage.getItem("nativelab.alTab") || "topic"; } catch (e) {}
   function alBest() { return Store.dayState(120).alBest || {}; }
+  // AL 문단 훈련 (alPractice.paragraphs)
+  const alpList = () => (ALP() && ALP().paragraphs) || [];
+  const alpById = id => alpList().find(p => p.id === id);
+  const ALP_TYPE = { describe: "묘사", routine: "루틴", past: "과거 경험", compare: "과거·현재 비교", opinion: "의견", issue: "사회 이슈", hypo: "가정", roleask: "롤플 질문", rolesolve: "롤플 해결" };
+  function alpBest() { return Store.dayState(120).alpBest || {}; }
+  function startAlp(id) { if (!alpById(id)) return; flow = { alp: id, day: 120, si: 2, step: 0, i: 0 }; ui = {}; go("learn"); }
+  function vAlp() {
+    const p = alpById(flow.alp), t = alTopic(p.topic);
+    return vPara({ day: 120, topic: "AL · " + t.label, paragraph: p, speaking: { prompt: p.q, promptKo: p.ko } }, { alp: p });
+  }
+  function alpRow(p, best) {
+    const b = (best[p.id] || {}).best;
+    return `<button class="it" style="width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:8px 0" data-act="alpGo" data-id="${esc(p.id)}">
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px">${esc(p.ko)}</span><span class="mut" style="font-size:12px">${esc(ALP_TYPE[p.type] || p.type)} · ${p.words}단어 · ${p.targetSeconds}초</span></span>
+      <span class="tag ${!b ? "" : b.wc != null && b.wc >= p.words * 0.85 ? "v" : "c"}" style="flex:none">${!b ? "안 함" : b.wc != null ? b.wc + "단어" : b.sec + "초"}</span></button>`;
+  }
+  function vAlpTab(A) {
+    const best = alpBest(), all = alpList(), done = all.filter(p => best[p.id]).length;
+    return `<div class="tip" style="display:block;line-height:1.5"><b>2분 문단 훈련</b> 주제마다 AL 모범 문단이 2~3개 있어요. ① 쉐도잉 → ② 틀 채우기(5칸 칸별 녹음) → ③ 한 번에 이어 말하기 순서로 연습하고, 단어 수·시간·연결어·빠진 칸을 확인해요. <span class="mut">${done}/${all.length}개 해 봤어요.</span></div>` +
+      Object.entries(A.groups).map(([g, gl]) => {
+        const ts = A.topics.filter(t => t.group === g && all.some(p => p.topic === t.key)); if (!ts.length) return "";
+        return `<h2 style="font-size:16px;margin:8px 0 0">${esc(gl)}</h2>` + ts.map(t => { const ps = all.filter(p => p.topic === t.key), dn = ps.filter(p => best[p.id]).length;
+          return `<div class="card" style="gap:4px${ui.alpOpen === t.key ? ";border-color:var(--l)" : ""}" id="alp-${esc(t.key)}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(t.label)}</b><span class="mut" style="font-size:12px;flex:none">${dn}/${ps.length}</span></div>
+            <div class="list">${ps.map(p => alpRow(p, best)).join("")}</div></div>`; }).join("");
+      }).join("");
+  }
   function startAl(kind, key, from) {
     const A = ALP(), items = A.items.filter(x => kind === "topic" ? x.topic === key : x.skill === key);
     const title = kind === "topic" ? alTopic(key).label : alSkill(key).label;
@@ -1202,7 +1230,7 @@
     if (!A) return `<div class="screen"><div class="top"><h1>OPIc AL</h1>${who()}</div><div class="card"><p class="note">AL 연습 콘텐츠가 아직 없어요.</p></div></div>${tabs("practice")}`;
     const best = alBest(), tr = A.trend;
     const weakCard = weakSentCard(true);
-    const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ...(A.lectures ? [["lecture", "강의 노트"]] : []), ["test", "모의 테스트"]].map(([k, l]) => `<button class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
+    const seg = `<div class="seg" role="tablist">${[["topic", "주제별"], ["skill", "핵심별"], ...(A.paragraphs ? [["para", "문단"]] : []), ...(A.lectures ? [["lecture", A.paragraphs ? "강의" : "강의 노트"]] : []), ["test", A.paragraphs ? "테스트" : "모의 테스트"]].map(([k, l]) => `<button style="white-space:nowrap" class="${alTab === k ? "on" : ""}" role="tab" aria-selected="${alTab === k}" data-act="alTab" data-tab="${k}">${l}</button>`).join("")}</div>`;
     const trend = `<div class="card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${tr.year} OPIc 출제 흐름</b><button class="chip" style="flex:none" data-act="alTrend">${ui.alTrend ? "접기" : "자세히"}</button></div>
       <p class="note" style="margin:0">${esc(tr.summary)}</p>
       ${ui.alTrend ? `<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${tr.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
@@ -1212,7 +1240,8 @@
       body = Object.entries(A.groups).map(([g, gl]) => {
         const ts = A.topics.filter(t => t.group === g); if (!ts.length) return "";
         return `<h2 style="font-size:16px;margin:8px 0 0">${esc(gl)}</h2>` + ts.map(t => alGroupCard("topic", t.key, t.label,
-          `<div class="en" style="font-size:14px;line-height:1.45">${esc(t.q)}</div><div class="mut" style="font-size:12px">${esc(t.qKo)}</div>`, "",
+          `<div class="en" style="font-size:14px;line-height:1.45">${esc(t.q)}</div><div class="mut" style="font-size:12px">${esc(t.qKo)}</div>`,
+          (n => n ? `<button class="chip" style="align-self:flex-start" data-act="alpTopic" data-key="${esc(t.key)}">2분 문단 훈련 ${n}개 ›</button>` : "")(alpList().filter(p => p.topic === t.key).length),
           A.items.filter(x => x.topic === t.key), best)).join("");
       }).join("");
     } else if (alTab === "skill") {
@@ -1220,6 +1249,8 @@
         return alGroupCard("skill", k, sk.label, `<p class="note" style="margin:0">${esc(sk.how)}</p>`,
           `<div class="tip" style="margin:0"><span class="frames" style="margin:0">${sk.frames.map(f => `<span class="en">${esc(f)}</span>`).join("")}</span></div>`,
           A.items.filter(x => x.skill === k), best); }).join("");
+    } else if (alTab === "para" && A.paragraphs) {
+      body = vAlpTab(A);
     } else if (alTab === "lecture" && A.lectures) {
       body = vLecture(A, best);
     } else {
@@ -1260,7 +1291,7 @@
       if (ui.prec !== key) return;
       ui.prec = null; const r = await Recorder.stop(); await pDone(key, r); return;
     }
-    const full = key === "full" || key === "wk";
+    const full = key === "full" || key === "wk" || key === "alp";
     const model = paraModel(), maxS = full ? Math.max(150, (model ? model.targetSeconds : 90) + 60) : 45;
     const auto = { silence: full ? 5000 : 2500, max: maxS * 1000, noSpeech: 10000, onEnd: async why => {
       if (ui.prec !== key) { await Recorder.stop(); return; } ui.prec = null; const r = await Recorder.stop();
@@ -1271,6 +1302,7 @@
   }
   function paraModel() {
     if (!flow) return null;
+    if (flow.alp) return alpById(flow.alp) || null;
     if (flow.week) { const pt = weekParts(weeklyFor(flow.week))[flow.wi]; return pt ? pt.m : null; }
     const d = dayData(flow.day); return d && d.paragraph;
   }
@@ -1283,7 +1315,12 @@
     if (flow !== f) return;
     ui.pbusy = false; ui.pres = { res, rec: r }; ui.pcmp = false;
     const st = paraStat(res);
-    if (key === "full") {
+    if (key === "alp") {
+      const all = Object.assign({}, alpBest()), old = all[f.alp] || {}, best = old.best && (old.best.wc || 0) >= (st.wc || 0) && (old.best.sec || 0) >= st.sec * 0.8 ? old.best : st;
+      all[f.alp] = { best, last: st, tries: (old.tries || 0) + 1 };
+      Store.setDayInfo(120, "alpBest", all);
+      Store.addAttempt({ type: "para", day: null, alp: f.alp, seconds: st.sec, words: st.wc, conn: st.conn, missing: st.missing });
+    } else if (key === "full") {
       const old = dsRead(f.day).para || {}, best = old.best && (old.best.wc || 0) >= (st.wc || 0) && (old.best.sec || 0) >= st.sec * 0.8 ? old.best : st;
       Store.setDayInfo(f.day, "para", { best, last: st, tries: (old.tries || 0) + 1 });
       Store.addAttempt({ type: "para", day: f.day, seconds: st.sec, words: st.wc, conn: st.conn, missing: st.missing });
@@ -1298,7 +1335,7 @@
   function paraResult(P, R, opts) {
     const r = R.res, lab = P.labels;
     const btns = `<div class="row"><button class="chip" data-act="pPlay">${ICON.play} 내 녹음</button><button class="chip" data-act="pRetry">다시 하기</button></div>
-      ${opts.daily ? `<button class="btn" data-act="finishDay">오늘 도장 받기</button>` : `<button class="btn" data-act="wkNext">${opts.last ? "주간 문단 끝내기" : "다음 문항"}</button>`}`;
+      ${opts.alp ? alpNextBtn("") : opts.daily ? `<button class="btn" data-act="finishDay">오늘 도장 받기</button>` : `<button class="btn" data-act="wkNext">${opts.last ? "주간 문단 끝내기" : "다음 문항"}</button>`}`;
     const model = `<div class="card" style="gap:8px"><button class="kv" style="border:0;background:none;padding:0;text-align:left" data-act="pCmp"><b>모범 문단과 칸별 비교</b><span class="mut" style="font-size:13px">${ui.pcmp ? "접기" : "펼치기"}</span></button>
       ${ui.pcmp ? lab.map((l, i) => { const mine = r.sents ? r.sents.filter(x => x.slot === i).map(x => x.t).join(" ") : "";
         return `<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px">${ptag(i, l)}
@@ -1322,12 +1359,17 @@
       ${r.pron != null ? `<span class="mut" style="font-size:12px">발음 ${r.pron}${r.flu != null ? ` · 유창성 ${r.flu}` : ""}${r.sec >= 10 ? ` · 분당 ${r.wpm}단어` : ""}</span>` : ""}</div>`;
     return grid + sents + issues + keys + model + btns;
   }
-  function vPara(day) {
-    const P = day.paragraph, lad = P.ladder || [1, 2, 3], st = lad.includes(ui.pstep) ? ui.pstep : lad[0], best = (dsRead(day.day).para || {}).best, lock = ui.prec || ui.pbusy;
+  function alpNextBtn(cls, dis) {
+    const L = alpList(), i = L.findIndex(p => p.id === flow.alp), nx = L[i + 1];
+    return `<button class="btn${cls ? " " + cls : ""}" data-act="alpNext" ${dis ? "disabled" : ""}>${nx ? `다음 문단 · ${esc(alTopic(nx.topic).label)} ›` : "AL 문단 목록으로"}</button>`;
+  }
+  function vPara(day, o) {
+    const A = o && o.alp, P = day.paragraph, lad = P.ladder || [1, 2, 3], st = lad.includes(ui.pstep) ? ui.pstep : lad[0], lock = ui.prec || ui.pbusy;
+    const best = A ? (alpBest()[A.id] || {}).best : (dsRead(day.day).para || {}).best;
     const seg = lad.length < 2 ? "" : `<div class="seg" role="tablist">${["① 쉐도잉", "② 틀 채우기", "③ 한 번에"].map((l, i) => lad.includes(i + 1) ? `<button class="${st === i + 1 ? "on" : ""}" role="tab" aria-selected="${st === i + 1}" data-act="pStep" data-s="${i + 1}" ${lock ? "disabled" : ""}>${l}</button>` : "").join("")}</div>`;
     const q = `<div class="card" style="gap:8px"><div class="en" style="font-size:18px;font-weight:800;line-height:1.35">${esc(day.speaking.prompt)}</div><div class="mut" style="font-size:13px">${esc(day.speaking.promptKo)}</div>
       <button class="chip" style="align-self:flex-start" data-act="say" data-text="${esc(day.speaking.prompt)}"><span style="color:var(--c)">${ICON.play}</span>질문 듣기</button></div>`;
-    const head = `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag l">문단 말하기 · ${esc(day.topic)}</span><span class="tag v">목표 ${P.words}단어 · ${P.targetSeconds}초</span></div>`;
+    const head = `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag l">문단 말하기 · ${esc(day.topic)}</span>${A ? `<span class="tag">${esc(ALP_TYPE[A.type] || A.type)}</span>` : ""}<span class="tag v">목표 ${P.words}단어 · ${P.targetSeconds}초</span></div>`;
     let body = "";
     if (st === 1) body = `<div class="tip"><b>① 쉐도잉</b> 칸마다 원어민 소리를 듣고 바로 따라 말해요. 두 번씩 소리 내면 5칸 틀이 입에 붙어요.</div>
       ${P.slots.map((t, i) => `<div class="card" style="gap:6px;padding:12px 14px"><div class="kv">${ptag(i, P.labels[i])}<button class="chip" style="min-height:34px" data-act="say" data-text="${esc(t)}" data-rate="0.9">${ICON.play} 듣기</button></div><div class="en" style="font-size:15px;line-height:1.55">${esc(t)}</div></div>`).join("")}
@@ -1340,14 +1382,14 @@
           ${open ? `<div class="en mut" style="font-size:14px;line-height:1.5">${esc(t)}</div>` : ""}
           <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="chip ${on ? "rec" : ""}" style="flex:none;${on ? "background:var(--c);color:#fff;border-color:var(--c)" : ""}" data-act="pRec" data-k="${k}" ${ui.pbusy || (ui.prec && !on) ? "disabled" : ""}>${on ? "■ 멈추기" : "● 녹음"}</button>
           ${rec ? `<button class="chip" style="flex:none" data-act="pPlay" data-k="${k}">${ICON.play} 내 소리</button>` : ""}<button class="chip" style="flex:none" data-act="say" data-text="${esc(t)}" data-rate="0.9">${ICON.play} 듣기</button><button class="chip" style="flex:none" data-act="pPeek" data-i="${i}">${open ? "모범 가리기" : "모범 보기"}</button></div></div>`; }).join("")}
-      ${lad.includes(3) ? `<button class="btn" data-act="pStep" data-s="3" ${lock ? "disabled" : ""}>③ 한 번에 잇기로</button>` : `<button class="btn" data-act="finishDay" ${lock ? "disabled" : ""}>오늘 도장 받기</button>`}`;
-    else if (ui.pres) body = paraResult(P, ui.pres, { daily: true });
+      ${lad.includes(3) ? `<button class="btn" data-act="pStep" data-s="3" ${lock ? "disabled" : ""}>③ 한 번에 잇기로</button>` : A ? alpNextBtn("", lock) : `<button class="btn" data-act="finishDay" ${lock ? "disabled" : ""}>오늘 도장 받기</button>`}`;
+    else if (ui.pres) body = paraResult(P, ui.pres, A ? { alp: true } : { daily: true });
     else body = `<div class="tip"><b>③ 한 번에 잇기</b> 힌트 없이 칸 이름만 보고 ${P.targetSeconds}초 이상 한 번에 말해요. 다 말하고 5초 조용하면 끝나요.</div>
       <div class="card" style="gap:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">${P.labels.map((l, i) => ptag(i, l)).join("")}</div>
       ${P.keyWords.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${P.keyWords.map(k => `<span class="tag l en">${esc(k)}</span>`).join("")}</div>` : ""}</div>
       ${best && best.wc != null ? `<p class="note center" style="margin:0">지난 최고 ${best.wc}단어 · ${best.sec}초 · 연결어 ${best.conn}종류</p>` : ""}
-      <div class="grow"></div>${pMic("full", `${P.targetSeconds}초 이상 이어서 말하기`)}
-      <button class="btn ghost" data-act="finishDay" ${lock ? "disabled" : ""}>녹음 없이 도장 받기</button>`;
+      <div class="grow"></div>${pMic(A ? "alp" : "full", `${P.targetSeconds}초 이상 이어서 말하기`)}
+      ${A ? alpNextBtn("ghost", lock) : `<button class="btn ghost" data-act="finishDay" ${lock ? "disabled" : ""}>녹음 없이 도장 받기</button>`}`;
     return head + q + seg + body;
   }
   // 주간 문단
@@ -1402,6 +1444,16 @@
     const u = URL.createObjectURL(b); await Recorder.play(u); URL.revokeObjectURL(u); return true;
   }
   // 기록 · 문단 성장
+  function alpGrowthCard() {
+    const L = alpList(); if (!L.length) return "";
+    const B = alpBest(), done = L.filter(p => B[p.id] && B[p.id].best), wc = done.map(p => B[p.id].best).filter(b => b.wc != null);
+    const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+    const recent = done.slice().sort((a, b) => String(B[b.id].last.date).localeCompare(String(B[a.id].last.date))).slice(0, 5);
+    return `<div class="card" style="gap:8px"><b>AL 문단 훈련</b>
+      ${done.length ? `<span style="font-size:14px">${done.length}/${L.length}개 해 봤어요${wc.length ? ` · 평균 ${avg(wc.map(b => b.wc))}단어 · ${avg(wc.map(b => b.sec))}초 · 연결어 ${avg(wc.map(b => b.conn || 0))}종류` : ""}</span>
+        <div class="list">${recent.map(p => { const b = B[p.id].best; return `<button class="it" style="width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:6px 0" data-act="alpGo" data-id="${esc(p.id)}"><span style="flex:1;font-size:13px">${esc(alTopic(p.topic).label)} · ${esc(ALP_TYPE[p.type] || p.type)}</span><span class="s" style="font-size:12px">${b.wc != null ? b.wc + "/" + p.words + "단어 · " : ""}${b.sec}초</span></button>`; }).join("")}</div>`
+        : '<p class="note" style="margin:0">OPIc AL → 문단 탭에서 ③ 한 번에 잇기를 하면 여기에 쌓여요.</p>'}</div>`;
+  }
   function vParaGrowth(seg) {
     const W = C.weekly ? C.weekly.weeks : [], fx = W.filter(w => (dsRead(w.day).week || {}).parts && dsRead(w.day).week.parts.fixed);
     const maxW = Math.max(170, ...fx.map(w => dsRead(w.day).week.parts.fixed.wc || 0));
@@ -1422,7 +1474,7 @@
       return `<div class="it" style="flex-direction:column;align-items:stretch;gap:6px"><div class="kv"><b style="font-size:14px">Day ${w.day} · ${esc(w.theme)}</b><button class="chip" style="flex:none;min-height:32px" data-act="wkGo" data-day="${w.day}">다시 하기</button></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${weekParts(w).map(pt => { const s = ps[pt.key]; return `<button class="tag ${s ? "v" : "c"}" style="border:0;font:inherit;font-size:12px;font-weight:800;cursor:pointer" data-act="wkPlay" data-day="${w.day}" data-part="${pt.key}">${esc(pt.key === "fixed" ? "고정" : pt.key === "big" ? "종합" : "콤보" + (+pt.key[1] + 1))} ${s ? (s.wc != null ? s.wc + "단어" : s.sec + "초") : "-"}</button>`; }).join("")}</div></div>`; }).join("")}</div>
       <span class="mut" style="font-size:12px">칸을 누르면 그때 내 녹음을 들어요. 녹음은 이 기기에만 있고, 숫자 기록은 다른 기기에서도 보여요.</span>` : '<p class="note" style="margin:0">아직 없어요. Day 7을 끝내면 첫 주간 문단이 열려요.</p>'}</div>`;
-    return `<div class="screen"><div class="top"><h1>기록</h1><div class="bar" style="gap:8px"><span class="pill dark">${Store.completedCount()}일 완료</span>${who()}</div></div>${seg}${fixedCard}${dailyCard}${weekCardList}</div>${tabs("records")}`;
+    return `<div class="screen"><div class="top"><h1>기록</h1><div class="bar" style="gap:8px"><span class="pill dark">${Store.completedCount()}일 완료</span>${who()}</div></div>${seg}${fixedCard}${dailyCard}${alpGrowthCard()}${weekCardList}</div>${tabs("records")}`;
   }
 
   // ---------- 예상 등급 (모의고사·모의 테스트) ----------
@@ -1735,6 +1787,11 @@
     alTrend: () => { ui.alTrend = !ui.alTrend; render(); },
     lecOpen: el => { ui.lecOpen = ui.lecOpen === el.dataset.k ? null : el.dataset.k; render(); },
     lecAll: () => { ui.lecAll = !ui.lecAll; render(); },
+    alpGo: el => startAlp(el.dataset.id),
+    alpNext: () => { if (ui.prec || ui.pbusy) return; const L = alpList(), i = L.findIndex(p => p.id === flow.alp), nx = L[i + 1];
+      if (nx) { flow = { alp: nx.id, day: 120, si: 2, step: 0, i: 0 }; ui = {}; render(); window.scrollTo(0, 0); } else { const k = (alpById(flow.alp) || {}).topic; flow = null; ui = { alpOpen: k }; alTab = "para"; go("al"); } },
+    alpTopic: el => { alTab = "para"; ui.alOpen = null; ui.alpOpen = el.dataset.key; try { localStorage.setItem("nativelab.alTab", alTab); } catch (e) {} render();
+      setTimeout(() => { const n = document.getElementById("alp-" + el.dataset.key); if (n) n.scrollIntoView({ block: "start" }); }, 30); },
     alOpen: el => { ui.alOpen = ui.alOpen === el.dataset.k ? null : el.dataset.k; render(); },
     alGo: el => { if (flow && !flow.al && !flow.test && !flow.practice && flow.day && mockRule(flow.day)) { const N = mockRule(flow.day).questions.length; if ((flow.q || 0) >= N && !Store.isDayDone(flow.day)) { Store.completeStage(flow.day, "linking"); Store.completeDay(flow.day); } }
       startAl(el.dataset.kind, el.dataset.key, +el.dataset.i); },
