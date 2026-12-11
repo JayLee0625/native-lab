@@ -66,7 +66,6 @@
     if (!recording || !recording.blob) throw new Error("no-recording");
     const t = await token();
     if (!t.enabled) throw new Error(t.reason || "disabled");
-    if (t.usage && !t.usage.scoringOn) throw new Error("free-tier-used");
     const S = await sdk();
     const wav = await toWav(recording.blob);
     const ref = words.map(w => w.text).join(" ");
@@ -103,7 +102,6 @@
     if (!recording || !recording.blob) throw new Error("no-recording");
     const t = await token();
     if (!t.enabled) throw new Error(t.reason || "disabled");
-    if (t.usage && !t.usage.scoringOn) throw new Error("free-tier-used");
     const S = await sdk();
     const wav = await toWav(recording.blob);
     const cfg = new S.PronunciationAssessmentConfig("", S.PronunciationAssessmentGradingSystem.HundredMark, S.PronunciationAssessmentGranularity.Word, false);
@@ -137,7 +135,7 @@
   // 원어민 음성 파일 주소를 만들어 둬요 (같은 문장·속도는 다시 만들지 않아요)
   async function audioUrl(text, rate) {
     const t = await token();
-    if (!t.enabled || (t.usage && !t.usage.ttsOn)) throw new Error(t.reason || "tts-off");
+    if (!t.enabled) throw new Error(t.reason || "tts-off");
     const pct = Math.round(((rate || 0.9) - 1) * 100);
     const key = pct + "|" + text;
     let url = cache.get(key);

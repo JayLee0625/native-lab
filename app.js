@@ -48,13 +48,6 @@
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; app.appendChild(t);
     setTimeout(() => t.remove(), 2600);
   }
-  // 이번 달 발음 평가 사용량이 무료 한도의 70%를 넘으면 알려줘요
-  const WARN_AT = 0.7;
-  function usagePct() {
-    const u = (window.AzureTts && AzureTts.lastUsage && AzureTts.lastUsage()) || null, F = CFG.freeTier;
-    return u ? u.sttSeconds / ((u.limit && u.limit.sttSeconds) || F.sttSeconds) : null;
-  }
-  const usageBanner = () => { const p = usagePct(); return p != null && p >= WARN_AT ? `<div class="banner">이번 달 Azure 발음 평가를 무료 한도의 ${Math.round(p * 100)}% 썼어요. 한도를 넘으면 자동 채점이 꺼지고 다음 달 1일에 다시 켜져요.</div>` : ""; };
   const mockBanner = () => CFG.scoring === "mock" ? `<div class="banner">테스트 채점 중이에요. 점수는 화면 확인용 가짜 결과이고, Azure 연결(④) 후 실제 채점으로 바뀌어요.</div>` : "";
 
   // ---------- 일정 계산 ----------
@@ -1641,22 +1634,20 @@
       <p class="note" style="margin:0">${CFG.apiUrl ? "Apps Script 스크립트 속성에 넣은 ADMIN_PASSWORD로 확인해요." : "아직 시트에 연결되지 않아 아무 값이나 들어가요."}</p></div></div>`;
     const u = ui.admin.usage, F = CFG.freeTier;
     const sttPct = Math.min(100, Math.round(100 * u.sttSeconds / F.sttSeconds)), ttsPct = Math.min(100, Math.round(100 * u.ttsChars / F.ttsChars));
-    const on = sttPct < 100;
     const ls = ui.admin.learners;
     return `<div class="screen">
       <div class="bar"><a class="icon-btn" href="#${L() ? "settings" : "login"}" aria-label="닫기">${ICON.close}</a><h1 style="font-size:22px">관리자</h1></div>
-      <div class="card"><div class="kv"><b>이번 달 Azure 사용량</b><span class="pill ${on ? "" : "warn"}" style="background:${on ? "var(--v-bg)" : ""};color:${on ? "var(--main)" : ""}">자동 채점 ${on ? "켜짐" : "꺼짐"}</span></div>
+      <div class="card"><div class="kv"><b>이번 달 Azure 사용량</b><span class="mut" style="font-size:12px">무료 기준</span></div>
         <div><div class="kv"><span>발음 평가</span><span class="en" style="font-weight:800">${Math.round(u.sttSeconds / 60)}분 / ${F.sttSeconds / 60}분</span></div><div class="prog"><i style="width:${sttPct}%"></i></div></div>
         <div><div class="kv"><span>원어민 음성</span><span class="en" style="font-weight:800">${u.ttsChars.toLocaleString()} / ${F.ttsChars.toLocaleString()}자</span></div><div class="prog"><i style="width:${ttsPct}%"></i></div></div>
-        ${sttPct >= WARN_AT * 100 && sttPct < 100 ? `<div class="banner" style="margin:0">발음 평가를 ${sttPct}% 썼어요. 복습 문장은 한 번만 채점되고, 쉐도잉은 채점 없이 연습돼요.</div>` : ""}
-        <p class="note" style="margin:0">무료 등급(F0) 한도를 다 쓰면 자동 채점이 꺼지고 다음 달 1일에 다시 켜져요. ${ui.admin.local ? "지금 숫자는 이 기기 기준이에요." : "숫자는 구글 시트 usage 탭 기준이에요."}</p></div>
+        <p class="note" style="margin:0">무료 등급(F0) 기준이에요. 넘으면 Azure가 거절해서 그달은 테스트 채점으로 바뀌고, 다음 달 1일에 다시 돼요. ${ui.admin.local ? "지금 숫자는 이 기기 기준이에요." : "숫자는 구글 시트 usage 탭 기준이에요."}</p></div>
       <div class="card"><b>학습자</b><div class="list">${ls.length ? ls.map(l => { const c = l.completed;
         return `<div class="it"><b>${esc(l.name)}</b><span class="mut" style="font-size:12px">시작 ${esc(l.startDate || "-")}</span><span class="s">${c}/${CFG.totalDays}</span>${ui.confirmDel === l.name ? `<button class="chip" style="flex:none;color:var(--c)" data-act="delYes" data-name="${esc(l.name)}">삭제 확인</button>` : `<button class="chip" style="flex:none" data-act="delAsk" data-name="${esc(l.name)}">삭제</button>`}</div>`; }).join("") : '<p class="note">아직 없어요.</p>'}</div></div>
     </div>`;
   }
 
   // ---------- 라우터 ----------
-  const VIEWS = { login: vLogin, setup: vSetup, home: () => usageBanner() + vHome(), learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 연결이 안 됐거나 이번 달 무료 한도를 다 썼어요.</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, al: vAl, records: vRecords, settings: vSettings, admin: vAdmin };
+  const VIEWS = { login: vLogin, setup: vSetup, home: vHome, learn: vLearn, feedback: () => (fb && fb.result && fb.result.mock && CFG.scoring === "azure" ? `<div class="banner">이번 결과는 테스트 채점이에요. Azure 채점이 잠깐 안 됐어요(연결 문제이거나 이번 달 무료 사용량을 넘었을 때). 한 번 더 해볼까요?</div>` : "") + vFeedback(), done: vDone, schedule: vSchedule, calendar: vCalendar, practice: vPractice, al: vAl, records: vRecords, settings: vSettings, admin: vAdmin };
   let route = "home";
   function go(r) { if (location.hash !== "#" + r) location.hash = r; else { route = r; render(); } }
   function resolve() {
