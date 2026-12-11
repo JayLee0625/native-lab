@@ -82,6 +82,7 @@
     const out = { sec, target: model.targetSeconds || 90, goalW: model.words || 110, labels: model.labels };
     if (!ev || ev.failed || !ev.segs) { out.noText = true; return out; }
     const text = ev.segs.map(s => s.text).join(" ").trim(), low = norm(text), toks = words(text);
+    if (!toks.length) { out.noText = true; out.empty = true; return out; }
     out.text = text; out.wc = toks.length; out.wpm = Math.round(out.wc / Math.max(1, sec) * 60);
     const sents = splitSents(text), slot = assign(sents, typ);
     out.sents = sents.map((t, i) => ({ t, slot: slot[i] }));

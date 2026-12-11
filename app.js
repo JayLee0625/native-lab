@@ -566,7 +566,7 @@
     await finishRecording(r);
   }
   async function autoStop(why) {
-    if (!ui.recording) return;
+    if (!ui.recording) { await Recorder.stop(); return; }
     ui.recording = false;
     const r = await Recorder.stop();
     // 소리 감지가 작게 잡혔어도 소리가 조금이라도 있었으면 채점 서버에 맡겨요
@@ -1270,7 +1270,7 @@
     const full = key === "full" || key === "wk";
     const model = paraModel(), maxS = full ? Math.max(150, (model ? model.targetSeconds : 90) + 60) : 45;
     const auto = { silence: full ? 5000 : 2500, max: maxS * 1000, noSpeech: 10000, onEnd: async why => {
-      if (ui.prec !== key) return; ui.prec = null; const r = await Recorder.stop();
+      if (ui.prec !== key) { await Recorder.stop(); return; } ui.prec = null; const r = await Recorder.stop();
       if (why === "no-speech" && !(Recorder.peak >= 0.004)) { toast("목소리가 안 들렸어요. 마이크 권한·입력 장치를 확인하고 다시 말해볼까요?"); render(); return; }
       await pDone(key, r); } };
     try { await Recorder.start({ auto }); ui.prec = key; render(); }
@@ -1312,7 +1312,7 @@
           <div class="en" style="font-size:14px;line-height:1.5"><b class="mut" style="font-family:var(--ko);font-size:12px">모범</b> ${esc(P.slots[i])} <button class="chip" style="min-height:30px;padding:0 10px" data-act="say" data-text="${esc(P.slots[i])}" data-rate="0.9" aria-label="모범 듣기">${ICON.play}</button></div>
           ${r.noText ? "" : `<div class="en" style="font-size:14px;line-height:1.5;color:${mine ? "var(--ink)" : "var(--c)"}"><b class="mut" style="font-family:var(--ko);font-size:12px">나</b> ${mine ? esc(mine) : "(이 칸을 못 찾았어요)"}</div>`}</div>`; }).join("") : ""}</div>`;
     if (r.noText) return `<div class="card" style="gap:8px"><div class="kv"><b>${r.sec}초 말했어요</b><span class="mut" style="font-size:13px">목표 ${P.targetSeconds}초</span></div>
-      <span class="note" style="margin:0">${CFG.scoring !== "azure" ? "지금은 테스트 채점 모드라서 받아쓰기를 못 해요." : "받아쓰기가 안 됐어요(연결 또는 이번 달 무료 한도)."} 내 녹음을 들으며 5칸을 스스로 점검해 봐요.</span>
+      <span class="note" style="margin:0">${CFG.scoring !== "azure" ? "지금은 테스트 채점 모드라서 받아쓰기를 못 해요." : r.empty ? "녹음에서 영어 말소리를 찾지 못했어요. 마이크 가까이에서 조금 더 크게 다시 해볼까요?" : "받아쓰기가 안 됐어요(연결 또는 이번 달 무료 한도)."} 내 녹음을 들으며 5칸을 스스로 점검해 봐요.</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${lab.map((l, i) => ptag(i, l)).join("")}</div></div>${model}${btns}`;
     const stat = (v, l, ok) => `<div><span class="mut" style="font-size:12px">${l}</span><div class="big-num" style="font-size:22px;color:${ok ? "var(--main)" : "var(--c)"}">${v}</div></div>`;
     const grid = `<div class="card" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;padding:12px">

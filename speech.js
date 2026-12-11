@@ -30,10 +30,14 @@
         this.stream = this.stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch (e) { this.available = false; throw new Error("no-mic"); }
       this.available = true;
+      // 앞 녹음이 화면 이동 등으로 안 끝났으면 먼저 멈춰요(마이크가 계속 켜져 있지 않게)
+      this.unwatch();
+      if (this.rec && this.rec.state !== "inactive") { try { this.rec.onstop = null; this.rec.stop(); } catch (e) {} }
       this.chunks = [];
       this.rec = new MediaRecorder(this.stream);
-      this.rec.ondataavailable = e => e.data.size && this.chunks.push(e.data);
-      this.rec.start(250);
+      const chunks = this.chunks, rec = this.rec;
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      this.rec.start();
       this.startedAt = Date.now();
       this.heard = false; this.peak = 0;
       if (opts && opts.auto) this.watch(opts.auto);
@@ -80,7 +84,7 @@
     stop() {
       this.unwatch();
       return new Promise(resolve => {
-        if (!this.rec) return resolve(null);
+        if (!this.rec || this.rec.state === "inactive") { this.rec = null; return resolve(null); }
         this.rec.onstop = () => {
           const blob = new Blob(this.chunks, { type: this.rec.mimeType || "audio/webm" });
           resolve({ blob, url: URL.createObjectURL(blob), seconds: (Date.now() - this.startedAt) / 1000 });
